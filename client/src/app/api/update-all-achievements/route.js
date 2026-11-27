@@ -1,7 +1,8 @@
+import { withServiceApi } from '@/lib/userApiAccess.mjs';
 import { updateAllUserAchievements } from '@/lib/updateAchievements';
 import { NextResponse } from 'next/server';
 
-export async function POST() {
+async function post() {
   try {
     const result = await updateAllUserAchievements();
     return NextResponse.json(result);
@@ -14,3 +15,5 @@ export async function POST() {
     }, { status: 500 });
   }
 }
+
+export const POST = withServiceApi(post, { administrative: true });

@@ -1,4 +1,4 @@
-import { userDay } from './userDay.mjs';
+import { userTimeZone, userDay } from './userDay.mjs';
 import { readUser, readGoals, compact } from './progress/store.mjs';
 // All existing calendar keys are UTC dates. Keep that convention across clients and servers.
 export function dailyGoalUpdate(goal, now = new Date(), timeZone = 'UTC') {
@@ -15,7 +15,7 @@ export async function rollOverGoals(db, userId, now = new Date()) {
   const user = await readUser(db, { id: userId }, { calendar: false });
   const goals = await readGoals(db, userId, user);
   for (const goal of goals) {
-    const data = dailyGoalUpdate(goal, now, user.progressMeta?.timeZone || 'UTC');
+    const data = dailyGoalUpdate(goal, now, userTimeZone(user));
     if (data) await db[compact(user) ? "userGoal" : "goal"].updateMany({ where: { id: goal.id, userId, status: goal.status, updatedAt: goal.updatedAt }, data });
   }
 }

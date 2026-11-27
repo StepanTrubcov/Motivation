@@ -1,6 +1,6 @@
 const sessionStages = new Map();
 export const onboardingStorageKey = userId => `app-onboarding:v2:${encodeURIComponent(userId)}`;
-const STAGES = new Set(['language', 'welcome', 'rewards', 'tutorial-offer', 'tutorial', 'done']);
+const STAGES = new Set(['language', 'welcome', 'rewards', 'tutorial-offer', 'tutorial', 'reminders', 'done']);
 export function readOnboardingStage(user, goals, storage) {
   if (!user?.id) return null;
   return user.onboardingStage === 'tutorial' ? 'tutorial-offer' : user.onboardingStage || 'done';

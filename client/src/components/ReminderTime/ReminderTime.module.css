@@ -1,0 +1,103 @@
+.dialog {
+  position: fixed;
+  inset: 0;
+  width: min(360px, calc(100% - 28px));
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  border: var(--surface-border);
+  border-radius: 21px;
+  background: var(--surface-bg);
+  box-shadow: var(--shadow-lg);
+  color: var(--foreground);
+  overscroll-behavior: contain;
+}
+
+.dialog::backdrop {
+  background: var(--overlay-bg);
+  backdrop-filter: blur(4px);
+}
+
+.form {
+  display: grid;
+  gap: 12px;
+  padding: 18px;
+}
+
+.heading { position: relative; display: grid; gap: 5px; }
+.heading h2 { font-size: 20px; line-height: 1.2; }
+.heading h2:focus { outline: none; }
+.heading p, .status { font-size: 13px; color: var(--muted-foreground); line-height: 1.4; }
+.icon { display: grid; place-items: center; width: 34px; height: 34px; margin-bottom: 3px; border-radius: 10px; color: var(--accent-green); background: var(--accent-green-muted); }
+
+.form button, .form input {
+  min-height: 42px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+}
+
+.form button { cursor: pointer; }
+.form button:disabled { cursor: default; opacity: 0.55; }
+.close { position: absolute; top: 0; right: 0; display: grid; place-items: center; width: 42px; }
+
+.choices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+.form .choice {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  padding: 9px 1px;
+  border-color: var(--border-color);
+  background: var(--card-bg-secondary);
+  font-size: 13px;
+}
+.choice small { font-size: 11px; white-space: nowrap; color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
+.form .exact {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 9px;
+  border-color: var(--border-color);
+  background: var(--card-bg-secondary);
+  font-size: 14px;
+  text-align: left;
+}
+.form [aria-pressed='true'] { border-color: var(--accent-green); background: var(--accent-green-muted); }
+
+.field { display: grid; gap: 6px; font-size: 13px; }
+.form .field input {
+  width: 100%;
+  min-width: 0;
+  padding: 7px 9px;
+  border-color: var(--border-color);
+  background: var(--input-bg);
+  font-size: 16px;
+}
+.zone { display: flex; flex-wrap: wrap; gap: 3px 6px; align-items: center; font-size: 12px; color: var(--muted-foreground); }
+.zone > span { flex: 1 1 auto; overflow-wrap: anywhere; }
+.zone > svg { flex-shrink: 0; }
+.form .zone button { min-height: 30px; padding-inline: 2px; color: var(--accent-green); font-size: 12px; }
+
+.schedule {
+  display: flex;
+  gap: 11px;
+  align-items: center;
+  padding: 11px 12px;
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  background: var(--card-bg-secondary);
+}
+.schedule > svg { flex-shrink: 0; color: var(--accent-green); }
+.scheduleTime { margin-bottom: 3px; font-size: 22px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.overviewZone { display: flex; align-items: flex-start; gap: 6px; color: var(--muted-foreground); font-size: 13px; }
+.overviewZone > svg { flex-shrink: 0; }
+
+.actions { display: grid; gap: 2px; }
+.form .primary { background: var(--accent-green); color: var(--accent-on); font-weight: 600; }
+.form .quiet { color: var(--muted-foreground); font-size: 13px; }
+.error { color: var(--foreground); background: var(--card-bg-secondary); border-radius: 8px; padding: 8px; font-size: 13px; line-height: 1.4; }
+
+@media (max-width: 360px) {
+  .form { padding: 14px; }
+}

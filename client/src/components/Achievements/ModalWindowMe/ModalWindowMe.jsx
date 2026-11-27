@@ -66,7 +66,7 @@ const ModalWindowMe = ({
 
   const handleGenerate = async (signal) => {
     if (!isModalOpen?.title) return toast.error(t('noData'));
-    const notice = toast.begin(t('generating'));
+    const notice = toast.begin(t('generatingImage'));
     const cancelNotice = () => notice.cancel();
     signal.addEventListener('abort', cancelNotice, { once: true });
     setIsLoading(true);
@@ -216,7 +216,7 @@ const ModalWindowMe = ({
   const handleDownload = async () => {
     if (tutorialBlockButtons) return;
     if (!imageDataUrl || isDownloading) return;
-    const notice = toast.begin(t('preparingImage'));
+    const notice = toast.begin(t('downloadingImage'));
     setIsDownloading(true);
     try {
       const blob = await urlToBlob(imageDataUrl);

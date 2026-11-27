@@ -1,9 +1,10 @@
+import { withUserApi } from '@/lib/userApiAccess.mjs';
 import { prisma } from '@/lib/prisma/prismaPostgresClient';
 import { NextResponse } from 'next/server';
 import { commitGoalLifecycle } from '@/lib/goalLifecycle.mjs';
 import { getGoalTimeConfig, getSavedGoalTimeSettings } from '@/lib/goalTimeOptions';
 
-export async function POST(request, { params }) {
+async function post(request, { params }) {
   try {
     const { userId } = await params;
     const input = await request.json();
@@ -23,3 +24,5 @@ export async function POST(request, { params }) {
     return NextResponse.json({ error: error.status ? error.message : 'Не удалось сохранить цель' }, { status: error.status || 500 });
   }
 }
+
+export const POST = withUserApi(post, { param: "userId", databaseId: true });

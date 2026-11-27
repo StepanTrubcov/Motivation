@@ -1,3 +1,4 @@
+import { withUserApi } from '@/lib/userApiAccess.mjs';
 import { temporaryImages as IMAGES } from '@/lib/serverImageStore';
 import { loadAchievementImage } from '@/lib/loadAchievementImage';
 import { renderAchievementStory } from '@/lib/achievementStory.mjs';
@@ -10,7 +11,7 @@ async function generateImageBuffer({ img, ...data }) {
   return renderAchievementStory({ ...data, image });
 }
 
-export async function POST(request) {
+async function post(request) {
   try {
     const body = await request.json();
 
@@ -65,3 +66,5 @@ export async function GET(request) {
     return new NextResponse('Internal Server Error', { status: 500 });
   }
 }
+
+export const POST = withUserApi(post);

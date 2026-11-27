@@ -1,7 +1,8 @@
+import { withServiceApi } from '@/lib/userApiAccess.mjs';
 import { prisma } from '@/lib/prisma/prismaPostgresClient';
 import { NextResponse } from 'next/server';
 
-export async function POST(request, { params }) {
+async function post(request, { params }) {
   try {
     const { id } = await params;
     const { amount } = await request.json();
@@ -39,7 +40,7 @@ export async function POST(request, { params }) {
 }
 
 // Новый эндпоинт для уменьшения количества очков
-export async function DELETE(request, { params }) {
+async function remove(request, { params }) {
   try {
     const { id } = await params;
     const { amount } = await request.json();
@@ -78,3 +79,6 @@ export async function DELETE(request, { params }) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 }
+
+export const POST = withServiceApi(post, { administrative: true });
+export const DELETE = withServiceApi(remove, { administrative: true });

@@ -1,4 +1,4 @@
-import { userDay, shiftDay } from './userDay.mjs';
+import { userTimeZone, userDay, shiftDay } from './userDay.mjs';
 import { dailyGoalUpdate } from './dailyGoalRollover.mjs';
 import { readUser, readGoal, writeGoal, writeCalendar } from './progress/store.mjs';
 export function planGoalCompletion(user, goal, action, requestId, now = new Date(), requestedDate) {
@@ -6,7 +6,7 @@ export function planGoalCompletion(user, goal, action, requestId, now = new Date
     if (!['complete', 'undo'].includes(action)) fail('Invalid action', 400);
     const days = Array.isArray(user.savingGoals) ? user.savingGoals : [];
     if (days.some(day => day.completionRequests?.includes(requestId))) return { duplicate: true };
-    const zone = user.timeZone || user.progressMeta?.timeZone || 'UTC';
+    const zone = userTimeZone(user);
     const today = userDay(now, zone);
     const yesterday = shiftDay(today, -1);
     const date = requestedDate || today;

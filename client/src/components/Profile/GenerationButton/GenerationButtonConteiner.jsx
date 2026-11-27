@@ -1,3 +1,4 @@
+import { useUserDay } from '@/lib/hooks/useUserDay';
 import { getStreakSnapshot } from '@/lib/streakCelebrations.mjs';
 import React, { useMemo } from "react";
 import GenerationButton from "./GenerationButton";
@@ -6,12 +7,9 @@ import { useLanguage } from '@/context/LanguageContext';
 import { translateGoals } from '@/utils/goalsTranslations';
 import { addTextGenerationData } from "../../../redux/generation_reducer";
 
-function computeSeries(calendar) {
-    return getStreakSnapshot(calendar).days;
-}
-
 const GenerationButtonConteiner = (props) => {
     const { language } = useLanguage();
+    const today = useUserDay();
     
     // Переводим цели перед фильтрацией
     const translatedGoals = useMemo(() => {
@@ -32,7 +30,7 @@ const GenerationButtonConteiner = (props) => {
     
     const goalsDone = translatedGoals.filter(g => g.status === "completed")
     const goalsInProgress = translatedGoals.filter(g => g.status === "in_progress")
-    const series = useMemo(() => computeSeries(props.timeSavingGoals), [props.timeSavingGoals])
+    const series = useMemo(() => getStreakSnapshot(props.timeSavingGoals, today).days, [props.timeSavingGoals, today])
 
     return <div>
         <GenerationButton profile={props.profile} yesterdayReport={props.yesterdayReport} telegramId={props.telegramId} addTextGenerationData={props.addTextGenerationData} text={props.text} generationTextYesterday={props.generationTextYesterday} goalsInProgress={goalsInProgress} goalsDone={goalsDone} series={series} />

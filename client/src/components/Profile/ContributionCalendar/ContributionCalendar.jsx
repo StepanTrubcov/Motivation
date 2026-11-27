@@ -1,4 +1,5 @@
 'use client';
+import { useUserDay } from '@/lib/hooks/useUserDay';
 import React, { useEffect, useRef, useState } from "react";
 import GoalCalendar, { GoalCalendarLegend } from './GoalCalendar';
 import c from './ContributionCalendar.module.css';
@@ -25,7 +26,7 @@ const ContributionCalendar = ({ calendarData, goalsCount = 0 }) => {
     setValues(nextValues);
   }, [calendarData]);
 
-  const until = new Date().toISOString().slice(0, 10);
+  const until = useUserDay();
 
   // Match library responsive column count for the SVG variant.
   useEffect(() => {

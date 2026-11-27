@@ -1,9 +1,10 @@
+import { withUserApi } from '@/lib/userApiAccess.mjs';
 import { readUser, readGoals, readAchievements, awardAchievement } from '@/lib/progress/store.mjs';
 import { prisma } from '@/lib/prisma/prismaPostgresClient';
 import { NextResponse } from 'next/server';
 import { canUnlockAchievement, isFirstHundred } from '@/lib/achievementEligibility.mjs';
 
-export async function PUT(request, { params }) {
+async function put(request, { params }) {
   try {
     const { id: userId, achievementId } = await params;
     const { newStatus, event } = await request.json();
@@ -35,3 +36,5 @@ export async function PUT(request, { params }) {
     return NextResponse.json({ error: error.status ? error.message : 'Не удалось сохранить ачивку' }, { status: error.status || 500 });
   }
 }
+
+export const PUT = withUserApi(put, { param: "id", databaseId: true });

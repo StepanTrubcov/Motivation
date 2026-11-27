@@ -1,7 +1,8 @@
+import { withUserApi } from '@/lib/userApiAccess.mjs';
 import { prisma } from '@/lib/prisma/prismaPostgresClient';
 import { NextResponse } from 'next/server';
 
-export async function GET(request) {
+async function get(request) {
   try {
     const { searchParams } = new URL(request.url);
     const telegramId = searchParams.get('telegramId');
@@ -25,3 +26,5 @@ export async function GET(request) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 }
+
+export const GET = withUserApi(get, { query: "telegramId" });

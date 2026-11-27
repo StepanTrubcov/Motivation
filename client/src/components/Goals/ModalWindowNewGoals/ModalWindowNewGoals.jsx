@@ -8,6 +8,7 @@ import styles from "./ModalWindowNewGoals.module.css";
 import { Formik, Form, Field } from 'formik';
 import { formatGoalDurationChoice } from '@/lib/goalTimeOptions';
 import { notifications } from '@/lib/notifications';
+import { CUSTOM_GOAL_TITLE_MAX_LENGTH, normalizeCustomGoalTitle } from '@/lib/customGoalTitle.mjs';
 
 
 const ModalWindowNewGoals = ({ NewGoals, isModalOpen, closeModal, userId }) => {
@@ -31,11 +32,16 @@ const ModalWindowNewGoals = ({ NewGoals, isModalOpen, closeModal, userId }) => {
     }, [isModalOpen, setCreateGoalModalTutorialPhase]);
 
     const handleSubmit = async (values, { setSubmitting, resetForm }) => {
-        const notice = notifications.begin(t('takingGoal'));
+        const title = normalizeCustomGoalTitle(values.title);
+        if (!title) {
+            setSubmitting(false);
+            return;
+        }
+        const notice = notifications.begin(t('adding'));
         try {
             await NewGoals(
                 userId,
-                values.title,
+                title,
                 values.category,
                 resetForm,
                 closeModal,
@@ -77,17 +83,19 @@ const ModalWindowNewGoals = ({ NewGoals, isModalOpen, closeModal, userId }) => {
                         }}
                         data-tutorial-id="goals-create-modal"
                     >
-                        <button
-                            onClick={closeModal}
-                            className={styles.closeButton}
-                            aria-label={t('close')}
-                        >
-                            <X size={24} />
-                        </button>
-
-                        <h2 className={styles.modalTitle}>
-                            {t('addCustomGoal')}
-                        </h2>
+                        <header className={styles.modalHeader}>
+                            <h2 className={styles.modalTitle}>
+                                {t('addCustomGoal')}
+                            </h2>
+                            <button
+                                type="button"
+                                onClick={closeModal}
+                                className={styles.closeButton}
+                                aria-label={t('close')}
+                            >
+                                <X size={22} aria-hidden="true" />
+                            </button>
+                        </header>
                         <div className={styles.modalTextInfo}>
                             {t('addCustomGoalInfo')}
                         </div>
@@ -104,15 +112,20 @@ const ModalWindowNewGoals = ({ NewGoals, isModalOpen, closeModal, userId }) => {
                             {({ isSubmitting, values, setFieldValue }) => (
                                 <Form className={styles.goalForm}>
                                     <div className={styles.formGroup} data-tutorial-id="goals-create-input">
-                                        <label htmlFor="title" className={styles.formLabel}>
-                                            {t('goalTitle')}
-                                        </label>
+                                        <div className={styles.formLabel}>
+                                            <label htmlFor="title">{t('goalTitle')}</label>
+                                            <span id="custom-goal-title-length" className={styles.labelHint}>
+                                                {values.title.length} / {CUSTOM_GOAL_TITLE_MAX_LENGTH}
+                                            </span>
+                                        </div>
                                         <Field
                                             type="text"
                                             id="title"
                                             name="title"
                                             placeholder={t('goalTitlePlaceholder')}
                                             className={styles.formInput}
+                                            aria-describedby="custom-goal-title-length"
+                                            maxLength={CUSTOM_GOAL_TITLE_MAX_LENGTH}
                                             required
                                             onBlur={() => { if (createGoalModalTutorialPhase === 'name' && values.title.trim()) setCreateGoalModalTutorialPhase?.('category'); }}
                                         />
@@ -207,7 +220,7 @@ const ModalWindowNewGoals = ({ NewGoals, isModalOpen, closeModal, userId }) => {
 
                                     <button
                                         type="submit"
-                                        disabled={isSubmitting || !values.title.trim() || !values.selectedOption}
+                                        disabled={isSubmitting || !normalizeCustomGoalTitle(values.title) || !values.selectedOption}
                                         className={styles.submitButton}
                                         data-tutorial-id="goals-create-submit"
                                     >

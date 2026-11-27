@@ -1,6 +1,6 @@
 import { calcLevelFromPts } from '../utils/levels.js';
 import { getStreakSnapshot } from './streakCelebrations.mjs';
-import { userDay } from './userDay.mjs';
+import { userTimeZone, userDay } from './userDay.mjs';
 export function canonicalGoalId(goal) {
   const id = String(goal?.id || '');
   if (/^\d+$/.test(id)) return id;
@@ -27,7 +27,7 @@ export function achievementProgress(achievement, { goals = [], assignments = [],
     }
     case 'streak_based': {
       kind = 'streak';
-      const zone = user.timeZone || user.progressMeta?.timeZone || 'UTC';
+      const zone = userTimeZone(user);
       const today = userDay(new Date(now), zone);
       current = getStreakSnapshot(calendar, today).days;
       break;

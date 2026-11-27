@@ -1,5 +1,6 @@
+import { withUserApi } from '@/lib/userApiAccess.mjs';
 import { calendarWindow } from '@/lib/progress/calendarWindow.mjs';
-import { userDay, shiftDay } from '@/lib/userDay.mjs';
+import { userTimeZone, userDay, shiftDay } from '@/lib/userDay.mjs';
 import { readSnapshot } from '@/lib/progress/readSnapshot.mjs';
 import { readUser } from '@/lib/progress/store.mjs';
 import { prisma } from '@/lib/prisma/prismaPostgresClient';
@@ -235,7 +236,7 @@ async function resetSavingGoalsStatusesForUser(user) {
   });
 }
 
-export async function POST(request) {
+async function post(request) {
   // Получаем параметры из URL
   const url = new URL(request.url);
   const clearAll = url.searchParams.get('clearAll');
@@ -550,7 +551,7 @@ export async function POST(request) {
   }
 }
 
-export async function GET(request) {
+async function get(request) {
   try {
     const { searchParams } = new URL(request.url);
     const userId = searchParams.get('userId');
@@ -566,9 +567,9 @@ export async function GET(request) {
       try { window = calendarWindow(searchParams.get('from'), searchParams.get('to')); }
       catch (error) { return NextResponse.json({ error: error.message }, { status: 400 }); }
     }
-    const userMeta = await prisma.user.findUnique({ where: { telegramId: userId }, select: { id: true, progressMeta: true } });
+    const userMeta = await prisma.user.findUnique({ where: { telegramId: userId }, select: { id: true, progressMeta: true, reminderSettings: true } });
     if (!userMeta) return NextResponse.json({ success: false, error: 'User not found' }, { status: 404 });
-    const todayStr = userDay(new Date(), userMeta.progressMeta?.timeZone || 'UTC');
+    const todayStr = userDay(new Date(), userTimeZone(userMeta));
     const defaultWindow = !window && autoPeriod !== 'true' && !filterByDays
       ? calendarWindow(shiftDay(todayStr, -370), todayStr) : null;
     let filterWindow = null;
@@ -590,7 +591,7 @@ export async function GET(request) {
     // Если передан параметр autoPeriod, автоматически определяем период
     if (autoPeriod === 'true') {
       const today = new Date();
-      const todayStr = userDay(today, user.timeZone || user.progressMeta?.timeZone || 'UTC');
+      const todayStr = userDay(today, userTimeZone(user));
 
       // Находим индекс сегодняшней даты в массиве
       const todayIndex = savingGoals.findIndex(goal => goal.date === todayStr);
@@ -640,7 +641,7 @@ export async function GET(request) {
       const days = parseInt(filterByDays);
       if ([30, 60, 120].includes(days)) {
         const today = new Date();
-        const todayStr = userDay(today, user.timeZone || user.progressMeta?.timeZone || 'UTC');
+        const todayStr = userDay(today, userTimeZone(user));
         const todayIndex = savingGoals.findIndex(goal => goal.date === todayStr);
 
         if (todayIndex !== -1) {
@@ -732,7 +733,7 @@ export async function GET_PERIOD(request) {
   }
 }
 
-export async function PUT(request) {
+async function put(request) {
   try {
     const url = new URL(request.url);
     const updateType = url.searchParams.get('type');
@@ -860,7 +861,7 @@ export async function PUT(request) {
   }
 }
 
-export async function DELETE(request) {
+async function remove(request) {
   try {
     const { searchParams } = new URL(request.url);
     const userId = searchParams.get('userId');
@@ -902,7 +903,7 @@ export async function DELETE(request) {
 }
 
 // PATCH /api/saving-goals - удалить цель начиная с определенной даты и во всех последующих днях
-export async function PATCH(request) {
+async function patch(request) {
   try {
     const { userId, startDate, goalId } = await request.json();
 
@@ -1345,3 +1346,9 @@ function createChartData(goalsForPeriod, goalsArray) {
     goalsCompletion
   };
 }
+
+export const GET = withUserApi(get, { query: "userId" });
+export const DELETE = withUserApi(remove, { query: "userId" });
+export const POST = withUserApi(post, { body: "userId" });
+export const PUT = withUserApi(put, { body: "userId" });
+export const PATCH = withUserApi(patch, { body: "userId" });

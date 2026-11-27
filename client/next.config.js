@@ -15,15 +15,6 @@ const nextConfig = {
     },
   },
   
-  images: {
-    domains: ['t.me', 'i.postimg.cc', 'via.placeholder.com'],
-    remotePatterns: [
-      {
-        protocol: 'https',
-        hostname: '**',
-      },
-    ],
-  },
   turbopack: {},
 
   async headers() {

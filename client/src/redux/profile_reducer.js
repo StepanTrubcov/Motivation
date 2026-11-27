@@ -17,6 +17,10 @@ const ProfileReducer = (state = initial, action) => {
                 profile: { ...state.profile, pts: action.user.pts, savingGoals: action.user.savingGoals } } : state;
         case SET_PROFILE:
             return { ...state, profile: action.user };
+        case 'profile/SET_TIME_ZONE':
+            return state.profile?.id === action.userId
+                ? { ...state, profile: { ...state.profile, timeZone: action.timeZone } }
+                : state;
         case THE_FIRST_TIME:
             return { ...state, theFirstTime: action.time };
         default:

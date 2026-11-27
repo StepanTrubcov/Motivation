@@ -1,9 +1,10 @@
+import { withServiceApi } from '@/lib/userApiAccess.mjs';
 // API endpoint для обновления достижений у всех пользователей
 // Этот endpoint будет вызываться автоматически при запуске приложения
 import { updateAllUserAchievements } from '@/lib/updateAchievements.mjs';
 import { NextResponse } from 'next/server';
 
-export async function GET() {
+async function get() {
   try {
     const result = await updateAllUserAchievements();
     return NextResponse.json(result);
@@ -17,6 +18,9 @@ export async function GET() {
   }
 }
 
-export async function POST() {
-  return GET();
+async function post() {
+  return get();
 }
+
+export const GET = withServiceApi(get, { administrative: true });
+export const POST = withServiceApi(post, { administrative: true });

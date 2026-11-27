@@ -1,5 +1,6 @@
 'use client';
 
+import { useUserDay } from '@/lib/hooks/useUserDay';
 import { useEffect, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useBottomNav } from '@/context/BottomNavContext';
@@ -7,6 +8,7 @@ import { useLanguage } from '@/context/LanguageContext';
 import LoadingScreen from '@/components/LoadingScreen/LoadingScreen';
 import FirstTimeOnboarding from '@/components/FirstTimeOnboarding/FirstTimeOnboarding';
 import { addProfile } from '@/redux/profile_reducer';
+import { getReminderSettings } from '@/lib/api/reminders';
 import { addStatus, checkTimeGoalsSaving } from '@/redux/goals_reducer';
 import { ensureAchievementsInitialized, checkAchievementsInBackground } from '@/redux/assignments_reducer';
 import AchievementCelebrationManager from '@/components/Achievements/AchievementCelebration/AchievementCelebrationManager';
@@ -21,22 +23,21 @@ const DataInitializer = ({ children }) => {
     const goals = useSelector((state) => state.goals.goals);
     const assignmentsLoaded = useSelector((state) => state.assignments.assignmentsLoaded);
 
-    const [loadError, setLoadError] = useState(null);
+    const [loadErrorKey, setLoadErrorKey] = useState(null);
     const [retry, setRetry] = useState(0);
     const [loadedOwner, setLoadedOwner] = useState(() => user?.id && ThereAreUsers && assignmentsLoaded ? user.id : null);
-    const lastDayRef = useRef(new Date().toISOString().slice(0, 10));
+    const [reminderCheck, setReminderCheck] = useState(null);
+    const today = useUserDay();
+    const lastLoadedDay = useRef(null);
     const lastAppliedDbLanguageRef = useRef(null);
 
     useEffect(() => {
         let active = true;
-        setLoadError(null);
-        const tg = window.Telegram?.WebApp;
-        tg?.ready();
-        if (tg && !tg.isExpanded) tg.expand();
+        setLoadErrorKey(null);
         if (user?.id && retry === 0) return;
         dispatch(addProfile()).catch(error => {
             const unauthorized = [401, 403].includes(error.response?.status) || error.message?.includes('через Telegram');
-            if (active) setLoadError(unauthorized ? 'Откройте приложение через Telegram заново.' : 'Не удалось загрузить приложение. Проверьте соединение и попробуйте ещё раз.');
+            if (active) setLoadErrorKey(unauthorized ? 'loadErrorTelegram' : 'loadErrorApp');
         });
         return () => { active = false; };
     }, [dispatch, retry, user?.id]);
@@ -45,16 +46,28 @@ const DataInitializer = ({ children }) => {
         if (!user?.id) return;
         setLoadedOwner(null);
         let active = true;
-        setLoadError(null);
+        setLoadErrorKey(null);
         Promise.all([
             dispatch(addStatus(user.id)),
             dispatch(checkTimeGoalsSaving(user.telegramId)),
             dispatch(ensureAchievementsInitialized(user.id)),
         ]).then(() => { if (active) setLoadedOwner(user.id); }).catch(() => {
-            if (active) setLoadError('Не удалось загрузить данные. Проверьте соединение и попробуйте ещё раз.');
+            if (active) setLoadErrorKey('loadErrorData');
         });
         return () => { active = false; };
     }, [dispatch, user?.id, user?.telegramId, retry]);
+
+    useEffect(() => {
+        if (!user?.id) return;
+        const controller = new AbortController();
+        getReminderSettings(controller.signal).then(settings => {
+            if (controller.signal.aborted) return;
+            setReminderCheck({ userId: user.id, status: settings === null ? 'needed' : 'configured' });
+        }).catch(() => {
+            if (!controller.signal.aborted) setReminderCheck({ userId: user.id, status: 'unavailable' });
+        });
+        return () => controller.abort();
+    }, [user?.id, retry]);
 
     useEffect(() => {
         const key = `${user?.id}:${user?.language}`;
@@ -74,16 +87,25 @@ const DataInitializer = ({ children }) => {
         if (!ready) return;
         const refresh = async () => {
             if (document.visibilityState !== 'visible') return;
-            const today = new Date().toISOString().slice(0, 10);
             try {
-                if (lastDayRef.current !== today) {
-                    await dispatch(addStatus(user.id));
-                    await dispatch(checkTimeGoalsSaving(user.telegramId));
-                    lastDayRef.current = today;
+                const previous = lastLoadedDay.current;
+                if (previous?.userId !== user.id) {
+                    lastLoadedDay.current = { userId: user.id, today };
+                } else if (previous.today !== today) {
+                    const next = { userId: user.id, today };
+                    lastLoadedDay.current = next;
+                    try {
+                        await dispatch(addStatus(user.id));
+                        await dispatch(checkTimeGoalsSaving(user.telegramId));
+                    } catch (error) {
+                        if (lastLoadedDay.current === next) lastLoadedDay.current = previous;
+                        throw error;
+                    }
                 }
                 await dispatch(checkAchievementsInBackground(user.id));
             } catch (error) { console.error('Не удалось обновить данные после смены дня:', error); }
         };
+        void refresh();
         const interval = window.setInterval(refresh, 60000);
         window.addEventListener('focus', refresh);
         document.addEventListener('visibilitychange', refresh);
@@ -92,20 +114,20 @@ const DataInitializer = ({ children }) => {
             window.removeEventListener('focus', refresh);
             document.removeEventListener('visibilitychange', refresh);
         };
-    }, [ready, user?.id, user?.telegramId, dispatch]);
+    }, [ready, user?.id, user?.telegramId, today, dispatch]);
 
     useEffect(() => {
-        if (ready || loadError) return;
-        const timer = window.setTimeout(() => setLoadError('Загрузка заняла слишком много времени. Попробуйте ещё раз. / Loading timed out. Please try again.'), 45000);
+        if (ready || loadErrorKey) return;
+        const timer = window.setTimeout(() => setLoadErrorKey('loadErrorTimeout'), 45000);
         return () => window.clearTimeout(timer);
-    }, [ready, loadError, retry]);
+    }, [ready, loadErrorKey, retry]);
 
-    if (!ready || loadError) {
-        return <LoadingScreen title={t('loadingGoalsInProgress')} error={loadError} onRetry={() => setRetry(value => value + 1)} />;
+    if (!ready || loadErrorKey) {
+        return <LoadingScreen error={loadErrorKey ? t(loadErrorKey) : null} onRetry={() => setRetry(value => value + 1)} />;
     }
 
     return (
-        <FirstTimeOnboarding>
+        <FirstTimeOnboarding reminderStatus={reminderCheck?.userId === user.id ? reminderCheck.status : 'loading'}>
             {children}
             <AchievementCelebrationManager />
         </FirstTimeOnboarding>

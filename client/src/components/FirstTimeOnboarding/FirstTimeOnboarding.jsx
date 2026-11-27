@@ -5,6 +5,7 @@ import { useSelector } from 'react-redux';
 import { useLanguage } from '@/context/LanguageContext';
 import { useTutorial } from '@/context/TutorialContext';
 import { readOnboardingStage, saveOnboardingStage } from '@/lib/firstTimeOnboarding.mjs';
+import ReminderTime from '@/components/ReminderTime/ReminderTime';
 import http from '@/lib/api/http';
 import c from './FirstTimeOnboarding.module.css';
 
@@ -12,7 +13,7 @@ const OnboardingContext = createContext({ stage: 'done', rewardsFinished: () => 
 export const useFirstTimeOnboarding = () => useContext(OnboardingContext);
 const getStorage = () => { try { return window.localStorage; } catch { return null; } };
 
-export default function FirstTimeOnboarding({ children }) {
+export default function FirstTimeOnboarding({ children, reminderStatus }) {
   const user = useSelector(state => state.profile.profile);
   const goals = useSelector(state => state.goals.goals);
   const { t, changeLanguage } = useLanguage();
@@ -20,11 +21,18 @@ export default function FirstTimeOnboarding({ children }) {
   const [saving, setSaving] = useState(false);
   const { startTutorial, isOpen: tutorialOpen } = useTutorial();
   const [session, setSession] = useState(null);
+  const [handledReminderOwner, setHandledReminderOwner] = useState(null);
   const dialogRef = useRef(null);
   const transitionRef = useRef(false);
   const tutorialStartedRef = useRef(false);
   const buttonRef = useRef(null);
-  const stage = session?.userId === user?.id ? session.stage : 'loading';
+  const stage = session?.userId === user?.id ? session?.stage ?? 'loading' : 'loading';
+  const handledReminders = handledReminderOwner === user?.id;
+  const checkingReminders = !handledReminders && reminderStatus === 'loading';
+  const needsReminders = !handledReminders && (
+    reminderStatus === 'needed' || (stage === 'reminders' && reminderStatus === 'unavailable')
+  );
+  const showReminders = stage !== 'loading' && stage !== 'language' && !tutorialOpen && needsReminders;
 
   useEffect(() => {
     if (!user?.id) return;
@@ -44,17 +52,26 @@ export default function FirstTimeOnboarding({ children }) {
     transitionRef.current = true;
     setSaving(true); setSaveError(false);
     try {
-    await http.patch('/api/users', { telegramId: user?.telegramId, stage: next, language });
-    if (language) changeLanguage(language);
-    saveOnboardingStage(user?.id, next, getStorage());
-    setSession({ userId: user?.id, stage: next });
-    return true;
+      const { data } = await http.patch('/api/users', { telegramId: user?.telegramId, stage: next, language });
+      const savedStage = data.stage ?? next;
+      if (language) changeLanguage(language);
+      saveOnboardingStage(user?.id, savedStage, getStorage());
+      setSession({ userId: user?.id, stage: savedStage });
+      return savedStage === next;
     } catch { setSaveError(true); return false; } finally { transitionRef.current = false; setSaving(false); }
-  }, [user?.id, changeLanguage]);
+  }, [user?.id, user?.telegramId, changeLanguage]);
   const rewardsFinished = useCallback(() => {
-    if (stage === 'rewards') moveTo('done');
+    if (stage === 'rewards') void moveTo('done');
   }, [stage, moveTo]);
-  const showDialog = (stage === 'language' || stage === 'welcome' || stage === 'tutorial-offer') && !tutorialOpen;
+  const remindersFinished = ({ onboardingStage }) => {
+    setHandledReminderOwner(user.id);
+    if (stage === 'reminders' && onboardingStage === 'done') {
+      saveOnboardingStage(user.id, 'done', getStorage());
+      setSession({ userId: user.id, stage: 'done' });
+    }
+  };
+  const showDialog = !tutorialOpen && (stage === 'language' ||
+    (!checkingReminders && !showReminders && (stage === 'welcome' || stage === 'tutorial-offer')));
 
 
   useEffect(() => {
@@ -85,12 +102,30 @@ export default function FirstTimeOnboarding({ children }) {
   const start = async () => {
     if (await moveTo('tutorial')) { tutorialStartedRef.current = true; startTutorial('home'); }
   };
-  const value = useMemo(() => ({ stage, rewardsFinished }), [stage, rewardsFinished]);
+  const visibleStage = checkingReminders || showReminders
+    ? 'loading'
+    : stage === 'reminders' && (reminderStatus === 'configured' || handledReminders) ? 'done' : stage;
+  const value = useMemo(() => ({ stage: visibleStage, rewardsFinished }), [visibleStage, rewardsFinished]);
   return <OnboardingContext.Provider value={value}>
     {children}
+    {showReminders && (
+      <ReminderTime
+        key={user.id}
+        onSaved={remindersFinished}
+        onDefer={() => setHandledReminderOwner(user.id)}
+      />
+    )}
+    {visibleStage === 'rewards' && saveError && !tutorialOpen && (
+      <div className={c.modalBackdrop} role="dialog" aria-modal="true" aria-label={t('onboardingMeetStep')}>
+        <div className={c.modal}>
+          <p className={c.intro} role="alert">{t('onboardingSaveError')}</p>
+          <button type="button" disabled={saving} className={`${c.modalButton} ${c.primary}`} onClick={rewardsFinished}>{t('retry')}</button>
+        </div>
+      </div>
+    )}
     {showDialog && <div className={c.modalBackdrop} role="dialog" aria-modal="true" aria-labelledby="onboarding-modal-title">
       <div ref={dialogRef} className={c.modal}>
-        {saveError && <p role="alert">Не удалось сохранить. Попробуйте ещё раз. / Please try again.</p>}
+        {saveError && <p role="alert">{t('onboardingSaveError')}</p>}
         {stage === 'language' ? <><h2>Выберите язык / Choose language</h2><div className={c.modalButtons}><button disabled={saving} className={`${c.modalButton} ${c.primary}`} onClick={() => moveTo('welcome', 'ru')}>Русский</button><button disabled={saving} className={`${c.modalButton} ${c.primary}`} onClick={() => moveTo('welcome', 'en')}>English</button></div></> : <>
         <p className={c.step}>{stage === 'welcome' ? t('onboardingMeetStep') : t('onboardingTutorialStep')}</p>
         <h2 id="onboarding-modal-title" className={c.modalTitle}>{stage === 'welcome' ? t('onboardingHello') : t('onboardingLearnTitle')}</h2>

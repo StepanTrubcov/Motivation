@@ -1,6 +1,8 @@
+import { withUserApi } from '@/lib/userApiAccess.mjs';
 import { NextResponse } from 'next/server';
+import { POST as createAchievementImage } from '../image/route';
 
-export async function POST(request) {
+async function post(request) {
   try {
     const { title, description, username } = await request.json();
 
@@ -8,23 +10,18 @@ export async function POST(request) {
       return NextResponse.json({ success: false, message: 'Не хватает данных' }, { status: 400 });
     }
 
-    // Делаем POST запрос к image API для генерации изображения с ID
-    const protocol = new URL(request.url).protocol.slice(0, -1);
-    const host = request.headers.get('host') || 'example.com';
-    const imageUrl = `${protocol}://${host}/api/achievement/image`;
-
-    // Отправляем данные через POST, чтобы избежать URL-кодирования
-    const imageResponse = await fetch(imageUrl, {
+    const imageResponse = await createAchievementImage(new Request(new URL('/api/achievement/image', request.url), {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
+        'x-telegram-init-data': request.headers.get('x-telegram-init-data') || '',
       },
       body: JSON.stringify({
         title,
         description,
         username: username || 'user'
       })
-    });
+    }));
 
     if (!imageResponse.ok) {
       throw new Error(`Failed to generate image: ${imageResponse.status}`);
@@ -45,3 +42,5 @@ export async function POST(request) {
     }, { status: 200 });
   }
 }
+
+export const POST = withUserApi(post);

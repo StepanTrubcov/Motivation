@@ -7,6 +7,36 @@ const translations = {
     ru: {
         // Настройки
         settings: 'Настройки',
+        reminderSettings: 'Напоминания',
+        reminderTitle: 'Когда напоминать о целях?',
+        reminderIntro: 'Один раз в день по твоему времени.',
+        reminderMorning: 'Утром',
+        reminderDay: 'Днём',
+        reminderEvening: 'Вечером',
+        reminderExact: 'Выбрать точное время',
+        reminderTime: 'Время напоминания',
+        reminderHours: 'Часы',
+        reminderMinutes: 'Минуты',
+        reminderZone: 'Часовой пояс',
+        reminderChangeZone: 'Изменить',
+        reminderSave: 'Сохранить',
+        reminderSaving: 'Сохраняем…',
+        reminderSaved: 'Настройки напоминаний сохранены',
+        reminderOff: 'Не напоминать',
+        reminderOffStatus: 'Напоминания выключены',
+        reminderOffIntro: 'Можно выбрать удобное время в любой момент.',
+        reminderOverviewTitle: 'Напоминания настроены',
+        reminderExactSummary: 'Каждый день в это время',
+        reminderWindowSummary: 'Один раз в день в этом интервале',
+        reminderSetUp: 'Настроить',
+        reminderChangeTime: 'Поменять время',
+        reminderRemove: 'Убрать напоминания',
+        reminderLoading: 'Загружаем настройки…',
+        reminderLoadError: 'Не удалось загрузить настройки. Попробуй ещё раз.',
+        reminderSaveError: 'Не удалось сохранить настройки. Попробуй ещё раз.',
+        reminderSessionError: 'Открой приложение заново через Telegram, чтобы настроить напоминания.',
+        reminderInvalidTime: 'Выбери время напоминания.',
+        reminderInvalidZone: 'Выбери часовой пояс, например Europe/Moscow.',
         darkTheme: 'Тёмная тема',
         lightTheme: 'Светлая тема',
         help: 'Помощь',
@@ -36,6 +66,7 @@ const translations = {
         tutorialRewardRetry: 'Не удалось сохранить ачивку. Нажми «Завершить» ещё раз.',
         onboardingStartTutorial: 'Начать обучение',
         onboardingSkip: 'Пропустить',
+        onboardingSaveError: 'Не удалось сохранить. Попробуй ещё раз.',
         
         // Профиль
         pts: 'очки',
@@ -85,22 +116,28 @@ const translations = {
         error: 'Ошибка',
         success: 'Успешно',
         ready: 'Готово!',
-        generating: 'Генерируем отчёт',
+        generating: 'Готовим отчёт…',
+        copyingReport: 'Копируем отчёт…',
         reportCopied: 'Отчёт скопирован!',
         reportWindowTitle: 'Отчёт',
         loadingUser: 'Загрузка данных пользователя...',
         loadingGoals: 'Загрузка целей пользователя...',
-        loadingGoalsInProgress: 'Идёт загрузка целей...',
+        loadingGoalsInProgress: 'Готовим приложение…',
+        loadErrorTelegram: 'Открой приложение снова через Telegram.',
+        loadErrorApp: 'Не удалось открыть приложение. Проверь соединение и попробуй ещё раз.',
+        loadErrorData: 'Не удалось загрузить данные. Проверь соединение и попробуй ещё раз.',
+        loadErrorTimeout: 'Загрузка заняла слишком много времени. Попробуй ещё раз.',
+        retry: 'Попробовать ещё раз',
         loadingAchievements: 'Загрузка достижений пользователя...',
         yesterdayGoals: 'Вчерашние цели',
         returnToToday: 'Вернуться к сегодня',
         viewYesterdayGoals: 'Посмотреть вчерашние цели',
         yesterdayCompletedCount: 'Выполнено {done} из {total}',
         generateReport: 'Получить отчёт',
-        completingGoal: 'Выполняем цель...',
+        completingGoal: 'Отмечаем выполнение…',
         goalCompleted: 'Цель успешно выполнена!',
-        cancelingGoal: 'Отменяем выполнение цели...',
-        deletingGoal: 'Удаление цели…',
+        cancelingGoal: 'Снимаем отметку…',
+        deletingGoal: 'Убираем цель…',
         goalCanceled: 'Успешно отменено выполнение!',
         goalError: 'Ошибка при выполнении цели:',
         goalErrorRetry: 'Не удалось выполнить цель. Попробуйте снова.',
@@ -113,7 +150,7 @@ const translations = {
         goalRemoved: 'Цель успешно убрана!',
         goalRemoveError: 'Ошибка при убирании цели:',
         goalRemoveErrorRetry: 'Не удалось убрать цель. Попробуйте снова.',
-        takingGoal: 'Взять цель...',
+        takingGoal: 'Добавляем цель…',
         goalTaken: 'Цель успешно взята на',
         goalTakenDays: 'дней!',
         goalTakeError: 'Ошибка при взятии цели:',
@@ -128,7 +165,7 @@ const translations = {
         createAndTakeGoal: 'Создать и взять цель на',
         goalCreatedAndTaken: 'Своя цель добавлена в ваши цели',
         goalCategory: 'Категория цели',
-        adding: 'Добавление...',
+        adding: 'Создаём цель…',
         addGoal: 'Добавить цель',
         addGoalError: 'Ошибка при добавлении цели:',
         addGoalErrorRetry: 'Не удалось добавить цель. Попробуйте еще раз.',
@@ -139,14 +176,15 @@ const translations = {
         generationError: 'Ошибка генерации',
         generateCard: 'Сгенерируй карточку',
         telegramApiNotFound: 'Telegram API не найден',
-        preparingImage: 'Подготавливаем картинку для Stories...',
+        preparingImage: 'Готовим картинку для истории…',
+        downloadingImage: 'Скачиваем картинку…',
         uploadFailed: 'Не удалось загрузить',
         noUploadTempUrl: 'Нет uploadTempUrl',
         storiesOpened: 'Открылось окно Stories с кнопкой!',
         storiesUnavailable: 'Истории с кнопкой недоступны. Скачиваем...',
         downloaded: 'Скачано! Добавь в историю вручную и вставь ссылку стикером',
         shareFailed: 'Не удалось поделиться в Stories',
-        generatingImage: 'Генерируем изображение',
+        generatingImage: 'Готовим картинку ачивки…',
         shareStory: '📤 Поделиться/история',
         shareCaption: 'Вы тоже можете получить такую ачивку\nhttps://t.me/BotMotivation_TG_bot \nПереходи в бота выполняй свои цели и получай ачивки',
         botName: 'Бот «Дневные достижения»',
@@ -367,6 +405,36 @@ const translations = {
     en: {
         // Settings
         settings: 'Settings',
+        reminderSettings: 'Reminders',
+        reminderTitle: 'When should we remind you?',
+        reminderIntro: 'Once a day in your local time.',
+        reminderMorning: 'Morning',
+        reminderDay: 'Afternoon',
+        reminderEvening: 'Evening',
+        reminderExact: 'Choose an exact time',
+        reminderTime: 'Reminder time',
+        reminderHours: 'Hours',
+        reminderMinutes: 'Minutes',
+        reminderZone: 'Time zone',
+        reminderChangeZone: 'Change',
+        reminderSave: 'Save',
+        reminderSaving: 'Saving…',
+        reminderSaved: 'Reminder settings saved',
+        reminderOff: 'Turn off reminders',
+        reminderOffStatus: 'Reminders are off',
+        reminderOffIntro: 'You can choose a time whenever you’re ready.',
+        reminderOverviewTitle: 'Reminders are set',
+        reminderExactSummary: 'Every day at this time',
+        reminderWindowSummary: 'Once a day during this window',
+        reminderSetUp: 'Set up reminders',
+        reminderChangeTime: 'Change time',
+        reminderRemove: 'Turn off reminders',
+        reminderLoading: 'Loading settings…',
+        reminderLoadError: 'Could not load settings. Please try again.',
+        reminderSaveError: 'Could not save settings. Please try again.',
+        reminderSessionError: 'Reopen the app from Telegram to set your reminders.',
+        reminderInvalidTime: 'Choose a reminder time.',
+        reminderInvalidZone: 'Choose a time zone, such as Europe/Moscow.',
         darkTheme: 'Dark theme',
         lightTheme: 'Light theme',
         help: 'Help',
@@ -396,6 +464,7 @@ const translations = {
         tutorialRewardRetry: 'Could not save your achievement. Tap Finish to try again.',
         onboardingStartTutorial: 'Start tutorial',
         onboardingSkip: 'Skip',
+        onboardingSaveError: 'Could not save your progress. Please try again.',
         
         // Profile
         pts: 'pts',
@@ -445,21 +514,27 @@ const translations = {
         error: 'Error',
         success: 'Success',
         ready: 'Ready!',
-        generating: 'Generating report',
+        generating: 'Preparing the report…',
+        copyingReport: 'Copying the report…',
         reportCopied: 'Report copied!',
         reportWindowTitle: 'Report',
         loadingUser: 'Loading user data...',
         loadingGoals: 'Loading user goals...',
-        loadingGoalsInProgress: 'Loading goals...',
+        loadingGoalsInProgress: 'Getting the app ready…',
+        loadErrorTelegram: 'Reopen the app from Telegram.',
+        loadErrorApp: 'Could not open the app. Check your connection and try again.',
+        loadErrorData: 'Could not load your data. Check your connection and try again.',
+        loadErrorTimeout: 'Loading took too long. Please try again.',
+        retry: 'Try again',
         loadingAchievements: 'Loading user achievements...',
         yesterdayGoals: 'Yesterday\'s goals',
         returnToToday: 'Back to today',
         viewYesterdayGoals: 'View yesterday’s goals',
         yesterdayCompletedCount: 'Completed {done} of {total}',
         generateReport: 'Get a report',
-        completingGoal: 'Completing goal...',
+        completingGoal: 'Marking the goal as complete…',
         goalCompleted: 'Goal completed successfully!',
-        cancelingGoal: 'Canceling goal completion...',
+        cancelingGoal: 'Removing the checkmark…',
         deletingGoal: 'Removing goal…',
         goalCanceled: 'Completion canceled successfully!',
         goalError: 'Error completing goal:',
@@ -473,7 +548,7 @@ const translations = {
         goalRemoved: 'Goal successfully removed!',
         goalRemoveError: 'Error removing goal:',
         goalRemoveErrorRetry: 'Failed to remove goal. Please try again.',
-        takingGoal: 'Taking goal...',
+        takingGoal: 'Adding the goal…',
         goalTaken: 'Goal successfully taken for',
         goalTakenDays: 'days!',
         goalTakeError: 'Error taking goal:',
@@ -488,7 +563,7 @@ const translations = {
         createAndTakeGoal: 'Create and take for',
         goalCreatedAndTaken: 'Your goal has been added to your goals',
         goalCategory: 'Goal category',
-        adding: 'Adding...',
+        adding: 'Creating the goal…',
         addGoal: 'Add goal',
         addGoalError: 'Error adding goal:',
         addGoalErrorRetry: 'Failed to add goal. Please try again.',
@@ -499,14 +574,15 @@ const translations = {
         generationError: 'Generation error',
         generateCard: 'Generate card',
         telegramApiNotFound: 'Telegram API not found',
-        preparingImage: 'Preparing image for Stories...',
+        preparingImage: 'Preparing the image for your story…',
+        downloadingImage: 'Downloading the image…',
         uploadFailed: 'Failed to upload',
         noUploadTempUrl: 'No uploadTempUrl',
         storiesOpened: 'Stories window opened with button!',
         storiesUnavailable: 'Stories with button unavailable. Downloading...',
         downloaded: 'Downloaded! Add to story manually and insert link as sticker',
         shareFailed: 'Failed to share to Stories',
-        generatingImage: 'Generating image',
+        generatingImage: 'Preparing the achievement image…',
         shareStory: '📤 Share/story',
         shareCaption: 'You can also get such an achievement\nhttps://t.me/BotMotivation_TG_bot \nGo to the bot, complete your goals and get achievements',
         botName: 'Bot «Daily Achievements»',
@@ -728,14 +804,17 @@ const translations = {
 
 export const LanguageProvider = ({ children }) => {
     const [language, setLanguage] = useState('ru');
+    const [languageReady, setLanguageReady] = useState(false);
 
     useEffect(() => {
-        let savedLanguage = 'ru';
-        try { savedLanguage = localStorage.getItem('app-language') === 'en' ? 'en' : 'ru'; } catch {};
-        setLanguage(savedLanguage);
-        if (typeof document !== 'undefined') {
-            document.documentElement.lang = savedLanguage;
-        }
+        const deviceLanguage = window.Telegram?.WebApp?.initDataUnsafe?.user?.language_code || navigator.language || '';
+        let initialLanguage = deviceLanguage.toLowerCase().startsWith('en') ? 'en' : 'ru';
+        try {
+            const savedLanguage = localStorage.getItem('app-language');
+            if (savedLanguage === 'ru' || savedLanguage === 'en') initialLanguage = savedLanguage;
+        } catch {}
+        setLanguage(initialLanguage);
+        setLanguageReady(true);
     }, []);
 
     useEffect(() => {
@@ -755,7 +834,7 @@ export const LanguageProvider = ({ children }) => {
     };
 
     return (
-        <LanguageContext.Provider value={{ language, changeLanguage, t }}>
+        <LanguageContext.Provider value={{ language, languageReady, changeLanguage, t }}>
             {children}
         </LanguageContext.Provider>
     );

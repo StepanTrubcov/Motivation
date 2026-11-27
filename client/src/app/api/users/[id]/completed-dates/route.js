@@ -1,7 +1,8 @@
+import { withServiceApi, withUserApi } from '@/lib/userApiAccess.mjs';
 import { prisma } from '@/lib/prisma/prismaPostgresClient';
 import { NextResponse } from 'next/server';
 
-export async function POST(request, { params }) {
+async function post(request, { params }) {
   try {
     const { id } = await params;
     const { date } = await request.json();
@@ -24,7 +25,7 @@ export async function POST(request, { params }) {
   }
 }
 
-export async function GET(request, { params }) {
+async function get(request, { params }) {
   try {
     const { id } = await params;
     
@@ -45,7 +46,7 @@ export async function GET(request, { params }) {
 }
 
 // Новая функция для удаления даты
-export async function DELETE(request, { params }) {
+async function remove(request, { params }) {
   try {
     const { id } = await params;
     const { date } = await request.json();
@@ -87,3 +88,7 @@ export async function DELETE(request, { params }) {
     return NextResponse.json({ error: "Ошибка сервера" }, { status: 500 });
   }
 }
+
+export const GET = withUserApi(get, { param: "id", databaseId: true });
+export const POST = withServiceApi(post, { administrative: true });
+export const DELETE = withServiceApi(remove, { administrative: true });

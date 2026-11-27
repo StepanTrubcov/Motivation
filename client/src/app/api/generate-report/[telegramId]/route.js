@@ -1,3 +1,4 @@
+import { withUserApi } from '@/lib/userApiAccess.mjs';
 import { canonicalGoalId } from '@/lib/achievementEligibility.mjs';
 import frozenCatalogs from '@/lib/progress/goalCatalogVersions.json';
 import { prisma } from '@/lib/prisma/prismaPostgresClient';
@@ -28,7 +29,7 @@ const reportCopy = {
   },
 };
 
-export async function POST(request, { params }) {
+async function post(request, { params }) {
   try {
     const { telegramId } = await params;
     const { goalsDone = [], goalsInProgress = [], userTag, formattedDate, series, language = 'ru' } = await request.json();
@@ -48,7 +49,7 @@ export async function POST(request, { params }) {
       select: { language: true },
     });
 
-    const langFromDb = user?.language === 'ang' ? 'en' : 'ru';
+    const langFromDb = user?.language === 'ang' ? 'en' : user?.language === 'rus' ? 'ru' : null;
     const lang = langFromDb || (language === 'en' ? 'en' : 'ru');
     const copy = reportCopy[lang];
 
@@ -137,3 +138,5 @@ export async function POST(request, { params }) {
     return NextResponse.json({ error: 'Ошибка при генерации отчёта: ' + error.message }, { status: 500 });
   }
 }
+
+export const POST = withUserApi(post, { param: "telegramId" });

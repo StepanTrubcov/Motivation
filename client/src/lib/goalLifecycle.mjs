@@ -1,13 +1,14 @@
-import { userDay, shiftDay } from './userDay.mjs';
+import { userTimeZone, userDay, shiftDay } from './userDay.mjs';
 import { dailyGoalUpdate } from './dailyGoalRollover.mjs';
 import { readUser, readGoal, writeGoal, writeCalendar, compact } from './progress/store.mjs';
 import { createHash } from 'node:crypto';
+import { CUSTOM_GOAL_TITLE_MAX_LENGTH, normalizeCustomGoalTitle } from './customGoalTitle.mjs';
 const fail = (message, status = 400) => { throw Object.assign(new Error(message), { status }); };
 export function planGoalLifecycle(user, goal, input, now = new Date()) {
   const { action, requestId } = input;
   if (!['take', 'remove', 'create'].includes(action)) fail('Invalid action');
   if (typeof requestId !== 'string' || !/^[\w-]{16,100}$/.test(requestId)) fail('Invalid request ID');
-  const zone = user.timeZone || user.progressMeta?.timeZone || 'UTC';
+  const zone = userTimeZone(user);
     const today = userDay(now, zone);
   let days = (user.savingGoals || []).map(day => ({ ...day, goalData: [...(day.goalData || [])] }));
   if (!goal) fail('Goal not found', 404);
@@ -28,11 +29,12 @@ export function planGoalLifecycle(user, goal, input, now = new Date()) {
     if (goal.status !== 'not_started' && rollover?.status !== 'not_started') fail('Goal is already active', 409);
     if (![30, 60, 120].includes(input.selectedOption)) fail('Invalid goal period');
     data = { status: 'in_progress', startDate: now, completionDate: null, selectedOption: input.selectedOption };
+    const scheduledEndDay = shiftDay(today, input.selectedOption);
     for (let i = 0; i < input.selectedOption; i++) {
       const date = shiftDay(today, i);
       let day = days.find(item => item.date === date);
       if (!day) { day = { date, goalData: [] }; days.push(day); }
-      const row = { idGoals: goal.id, status: 'in_progress' };
+      const row = { idGoals: goal.id, status: 'in_progress', scheduledEndDay };
       for (const key of ['durationMinutes', 'quantity', 'targetTime']) if (input[key] != null) row[key] = input[key];
       day.goalData = [...day.goalData.filter(item => item.idGoals !== goal.id), row];
     }
@@ -53,8 +55,9 @@ export async function commitGoalLifecycle(db, userId, input, validateSettings = 
         if (!user) fail('User not found', 404);
         let goal = await readGoal(tx, user, id);
         if (input.action === 'create' && !goal) {
-          const title = typeof input.title === 'string' ? input.title.trim() : '';
-          if (!title || title.length > 160 || !['Sport', 'Discipline', 'Spirituality', 'Self_development'].includes(input.category)) fail('Invalid title or category');
+          const title = normalizeCustomGoalTitle(input.title);
+          if (!title) fail(`Goal title must be 1–${CUSTOM_GOAL_TITLE_MAX_LENGTH} characters`);
+          if (!['Sport', 'Discipline', 'Spirituality', 'Self_development'].includes(input.category)) fail('Invalid goal category');
           goal = { id, userId, title, category: input.category, points: 20, progress: 0, status: 'not_started', description: `Пользовательская цель: ${title}` };
         }
         const plan = planGoalLifecycle(user, goal, input);

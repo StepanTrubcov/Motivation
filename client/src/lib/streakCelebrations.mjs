@@ -42,7 +42,7 @@ export function getPendingStreakCelebration(snapshot, userId, levels = [], stora
     if (!snapshot.ready || !userId || !snapshot.runStart || snapshot.days < 2) return null;
     const key = `streak-celebrations:v2:${encodeURIComponent(userId)}:${snapshot.runStart}`;
     const milestone = getCelebrationMilestones(levels).filter(day => day <= snapshot.days).at(-1);
-    if (!milestone || readStreakAcknowledgement(key, storage) >= milestone) return null;
-    // Recover only the latest reached milestone instead of showing a queue of old windows.
+    const daysSinceMilestone = snapshot.days - milestone + (snapshot.isTodayCompleted ? 0 : 1);
+    if (!milestone || daysSinceMilestone > 1 || readStreakAcknowledgement(key, storage) >= milestone) return null;
     return { key, milestone, days: snapshot.days, runStart: snapshot.runStart };
 }

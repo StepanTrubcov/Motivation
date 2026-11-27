@@ -2,6 +2,7 @@ import { TEMPLATE_GOALS_ARRAY } from '@/lib/goalCatalog.mjs';
 import axios from './http';
 import { decorateAchievementArtwork } from '@/lib/achievementImages';
 import { ACHIEVEMENT_TEMPLATES } from '@/lib/achievementTemplates.mjs';
+import { prepareTelegramWindow } from '@/lib/telegramWindow.mjs';
 
 
 let WebApp;
@@ -11,6 +12,7 @@ if (typeof window !== 'undefined') {
   import('@twa-dev/sdk').then(module => {
     WebApp = module.default;
     isWebAppLoading = false;
+    prepareTelegramWindow(WebApp);
   }).catch(() => { isWebAppLoading = false; });
 }
 
@@ -33,8 +35,6 @@ export const addProfileApi = async () => {
     console.error('WebApp SDK failed to load');
     throw new Error('Откройте приложение через Telegram или попробуйте ещё раз');
   }
-
-  WebApp.ready();
 
   const userData = WebApp.initDataUnsafe?.user || (process.env.NODE_ENV === 'development' ? {
     id: 123,
@@ -76,7 +76,8 @@ export const addProfileApi = async () => {
         firstName: userData.first_name,
         username: userData.username,
         photoUrl: userData.photo_url,
-        usersTag: usersTag
+        usersTag: usersTag,
+        timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
       });
 
       return postResponse.data;

@@ -1,12 +1,12 @@
 import { clipCalendar } from './calendarWindow.mjs';
 import { goalCatalog, resolveGoalDefinition, goalTemplateId, achievementCatalog, virtualAchievementId, goalDefinition } from './catalogs.mjs';
 import { compressCalendar, expandCalendar } from './calendar.mjs';
-import { userDay, shiftDay } from '../userDay.mjs';
+import { userTimeZone, userDay, shiftDay } from '../userDay.mjs';
 export const compact = user => user?.storageVersion === 1;
 export const publicUser = user => {
   if (!user) return user;
-  const { progressMeta, ...result } = user;
-  return { ...result, timeZone: progressMeta?.timeZone || 'UTC', onboardingStage: progressMeta?.onboardingStage || 'done' };
+  const { progressMeta, reminderSettings: _reminderSettings, ...result } = user;
+  return { ...result, timeZone: userTimeZone(user), onboardingStage: progressMeta?.onboardingStage || 'done' };
 };
 export async function readUser(db, where, { calendar = true, window = null } = {}) {
   const user = await db.user.findUnique({ where });
@@ -106,7 +106,7 @@ const equivalent = (a,b) => JSON.stringify(a) === JSON.stringify(b);
 export async function writeCalendar(db, user, nextCalendar, pts = user.pts) {
   if (user.calendarReadOnly) throw new Error('A partial calendar cannot be written');
   if (!compact(user)) return db.user.update({ where: { id: user.id }, data: { pts, savingGoals: nextCalendar }, select: { id: true, pts: true, savingGoals: true } });
-  const zone = user.progressMeta?.timeZone || 'UTC';
+  const zone = userTimeZone(user);
   const today = userDay(new Date(), zone);
   const keepFrom = shiftDay(today, -370);
   const before = compressCalendar(user.id, user.savingGoals);

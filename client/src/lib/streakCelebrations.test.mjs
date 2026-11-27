@@ -45,12 +45,17 @@ test('opening alone never consumes a milestone; closing acknowledges once',()=>{
  assert.equal(getPendingStreakCelebration(state,user,levels,db),null);
  assert.equal(getPendingStreakCelebration(snapshot(11),user,levels,db),null);
 });
-test('missing the exact milestone day recovers only the latest reached milestone',()=>{
+test('a recent milestone can be recovered the following day',()=>{
  const db=storage(),user='catch-up';
  const event=getPendingStreakCelebration(snapshot(37),user,levels,db);
  assert.equal(event.milestone,36);assert.equal(event.days,37);
  acknowledgeStreakCelebration(event,db);
  assert.equal(getPendingStreakCelebration(snapshot(38),user,levels,db),null);
+});
+test('a newly opened browser does not celebrate a milestone passed several days ago',()=>{
+ const state=getStreakSnapshot(calendar('2026-10-24',4),'2026-10-28');
+ assert.equal(state.days,4);
+ assert.equal(getPendingStreakCelebration(state,'old-milestone',levels,storage()),null);
 });
 test('a milestone reached yesterday can be recovered before the first goal today',()=>{
  const state=getStreakSnapshot(calendar('2026-10-26',2),'2026-10-28');

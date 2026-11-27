@@ -2,12 +2,13 @@ import { getUserSavingGoals, getAllGoals, getAllStatus, checkGoalCompletion, add
 import { saveGoalLifecycle, saveGoalCompletion } from '@/lib/api/Api';
 import { beginGoalMutation, goalReadVersion, canApplyGoalRead } from '@/lib/goalMutationClock.mjs';
 import { createRetryRequestIds } from '@/lib/retryRequestIds.mjs';
+import { userDay } from '@/lib/userDay.mjs';
 
 const completionJobs = new Map();
 const userQueues = new Map();
 const retryIds = createRetryRequestIds();
 export const changeGoalCompletion = (userId, goalId, action, date) => (dispatch, getState) => {
-    const key = `${userId}:${goalId}:${date || new Date().toISOString().slice(0, 10)}`;
+    const key = `${userId}:${goalId}:${date || userDay(new Date(), getState().profile?.profile?.timeZone)}`;
     if (completionJobs.has(key)) return completionJobs.get(key);
     const retryKey = `${key}:${action}`;
     const requestId = retryIds.get(retryKey) || crypto.randomUUID();

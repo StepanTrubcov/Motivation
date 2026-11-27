@@ -1,0 +1,4 @@
+CREATE TABLE "BotReminderDelivery" (
+  "userId" TEXT PRIMARY KEY REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE,
+  "state" JSONB NOT NULL
+);

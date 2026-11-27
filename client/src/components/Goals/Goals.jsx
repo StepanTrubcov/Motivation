@@ -37,11 +37,10 @@ const Goals = ({ NewGoals, completed, inProgress, sportGoals, disciplineGoals, s
         return () => observer.disconnect();
     }, [activeTab, query, t]);
     useEffect(() => {
-        const goalName = new URLSearchParams(window.location.search).get('achievementGoal');
-        if (goalName) {
-            setActiveTab('catalog');
-            setQuery(goalName);
-        }
+        const params = new URLSearchParams(window.location.search);
+        const goalName = params.get('achievementGoal');
+        if (goalName || params.get('tab') === 'catalog') setActiveTab('catalog');
+        if (goalName) setQuery(goalName);
     }, [setQuery]);
     useEffect(() => {
         if (!isTutorialOpen) return;

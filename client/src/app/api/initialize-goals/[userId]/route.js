@@ -1,10 +1,11 @@
+import { withUserApi } from '@/lib/userApiAccess.mjs';
 import { prisma } from '@/lib/prisma/prismaPostgresClient';
 import { NextResponse } from 'next/server';
 import { buildInitialGoalRecords } from '@/lib/initializeGoalRecords.mjs';
 import { TEMPLATE_GOALS_ARRAY } from '@/lib/goalCatalog.mjs';
 import { TEST_CATALOG_USER_ID, TEST_GOALS } from '@/lib/testGoalCatalog';
 
-export async function POST(request, { params }) {
+async function post(request, { params }) {
   try {
     const { userId } = await params;
     const user = await prisma.user.findUnique({ where: { id: userId }, select: { id: true, storageVersion: true } });
@@ -19,3 +20,5 @@ export async function POST(request, { params }) {
     return NextResponse.json({ error: 'Не удалось создать каталог целей' }, { status: 500 });
   }
 }
+
+export const POST = withUserApi(post, { param: "userId", databaseId: true });

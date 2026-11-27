@@ -1,8 +1,9 @@
 import GoalStatusIcon from '@/components/GoalStatusIcon/GoalStatusIcon';
 import GoalIcon from '@/components/GoalIcon/GoalIcon';
+import GoalTitle from '@/components/GoalTitle/GoalTitle';
 import { pointsLabelKey } from '@/lib/formatPoints';
 import { formatGoalDuration } from '@/lib/goalTimeOptions';
-import { useEffect, useState, useRef } from 'react';
+import { useState, useRef } from 'react';
 import { useLanguage } from '@/context/LanguageContext';
 import { Trash2 } from 'lucide-react';
 import { useTutorial } from '@/context/TutorialContext';
@@ -10,86 +11,6 @@ import c from './filter.module.css';
 
 const DEFAULT_BUTTON_IMG = 'https://assets-global.website-files.com/620cd05594501a50fa9b7e10/620cd05594501a7b789b7f06_Button.png';
 const COMPLETED_CHECK_IMG = 'https://i.postimg.cc/g00CMHm0/png-clipart-information-management-service-compute-no-bg-preview-carve-photos.png';
-
-const TITLE_FONT_MAX = 17;
-const TITLE_FONT_MIN = 11;
-
-function GoalTitle({ title, className, hasMeta }) {
-    const titleRef = useRef(null);
-    const [fontSize, setFontSize] = useState(TITLE_FONT_MAX);
-
-    useEffect(() => {
-        const element = titleRef.current;
-        if (!element) return;
-
-        const fitTitle = () => {
-            const width = element.clientWidth;
-            const card = element.closest('[data-goal-card]');
-            const textColumn = element.parentElement;
-            if (!width || !card || !textColumn) return;
-
-            const computed = window.getComputedStyle(element);
-            const cardStyle = window.getComputedStyle(card);
-            const textStyle = window.getComputedStyle(textColumn);
-            const metadata = Array.from(textColumn.querySelectorAll('[data-goal-meta]'));
-            const metadataHeight = metadata.reduce((height, item) => height + item.getBoundingClientRect().height, 0);
-            const rowGap = parseFloat(textStyle.rowGap) || 0;
-            const verticalPadding = (parseFloat(cardStyle.paddingTop) || 0) + (parseFloat(cardStyle.paddingBottom) || 0);
-            const availableTextHeight = Math.max(0, card.clientHeight - verticalPadding - metadataHeight - rowGap * metadata.length);
-            const maxTitleHeight = Math.min(availableTextHeight, parseFloat(textStyle.maxHeight) || Infinity);
-            const baseLineHeight = parseFloat(computed.lineHeight);
-            const lineHeightRatio = Number.isFinite(baseLineHeight) && parseFloat(computed.fontSize)
-                ? baseLineHeight / parseFloat(computed.fontSize)
-                : 1.1;
-
-            const measuringElement = document.createElement('div');
-            Object.assign(measuringElement.style, {
-                position: 'fixed',
-                left: '-10000px',
-                top: '0',
-                width: `${width}px`,
-                height: 'auto',
-                display: 'block',
-                visibility: 'hidden',
-                padding: '0',
-                margin: '0',
-                border: '0',
-                fontFamily: computed.fontFamily,
-                fontWeight: computed.fontWeight,
-                fontSize: `${TITLE_FONT_MAX}px`,
-                lineHeight: `${TITLE_FONT_MAX * lineHeightRatio}px`,
-                letterSpacing: computed.letterSpacing,
-                whiteSpace: 'normal',
-                overflowWrap: computed.overflowWrap,
-                wordBreak: computed.wordBreak,
-            });
-            measuringElement.textContent = title;
-            document.body.appendChild(measuringElement);
-
-            let nextSize = TITLE_FONT_MAX;
-            while (measuringElement.scrollHeight > maxTitleHeight + 1 && nextSize > TITLE_FONT_MIN) {
-                nextSize = Math.max(TITLE_FONT_MIN, nextSize - 0.5);
-                measuringElement.style.fontSize = `${nextSize}px`;
-                measuringElement.style.lineHeight = `${nextSize * lineHeightRatio}px`;
-            }
-
-            measuringElement.remove();
-            setFontSize(current => current === nextSize ? current : nextSize);
-        };
-
-        fitTitle();
-        const observer = new ResizeObserver(fitTitle);
-        if (element.parentElement) observer.observe(element.parentElement);
-        window.addEventListener('resize', fitTitle);
-
-        return () => {
-            observer.disconnect();
-            window.removeEventListener('resize', fitTitle);
-        };
-    }, [title, hasMeta]);
-
-    return <div ref={titleRef} className={className} title={title} style={{ fontSize: `${fontSize}px` }}>{title}</div>;
-}
 
 const Filter = (
     goals = [],

@@ -1,8 +1,9 @@
 import GoalStatusIcon from '@/components/GoalStatusIcon/GoalStatusIcon';
 import GoalIcon from '@/components/GoalIcon/GoalIcon';
+import GoalTitle from '@/components/GoalTitle/GoalTitle';
 import { pointsLabelKey } from '@/lib/formatPoints';
 import { formatGoalDuration } from '@/lib/goalTimeOptions';
-import React, { useEffect, useState, useRef } from "react";
+import React, { useState, useRef } from "react";
 import c from './Yesterday.module.css';
 import { useDispatch } from 'react-redux';
 import { changeGoalCompletion } from '@/redux/goals_reducer';
@@ -11,7 +12,7 @@ import { notifications } from "@/lib/notifications";
 import { ArrowLeft, FileText } from "lucide-react";
 import ModalWindowText from "../GenerationButton/ModalWindowText/ModalWindowText";
 
-const Yesterday = ({ addTextGenerationData, setDisplay, deletePoints, setSavingGoals, newStatusSavingGoal, profile, userId, setDate, goalsForSelectedDate, checkTimeGoalsSaving, setPoints, addStatus, series = 0, isTodayCompleted = false }) => {
+const Yesterday = ({ addTextGenerationData, setDisplay, deletePoints, newStatusSavingGoal, profile, userId, selectedDate, goalsForSelectedDate, checkTimeGoalsSaving, setPoints, addStatus, series = 0, isTodayCompleted = false }) => {
     const { language, t } = useLanguage();
     const dispatch = useDispatch();
     const completionBusy = useRef(false);
@@ -20,17 +21,11 @@ const Yesterday = ({ addTextGenerationData, setDisplay, deletePoints, setSavingG
     const [isModalOpenText, setIsModalOpenText] = useState(null)
 
 
-    const date = new Date();
-    date.setUTCDate(date.getUTCDate() - 1);
-    const esterdayDate = date.toISOString().split('T')[0]
+    const date = new Date(`${selectedDate}T12:00:00Z`);
     const locale = language === 'en' ? 'en-US' : 'ru-RU';
-    const formattedDate = date.toLocaleDateString(locale, { day: 'numeric', month: 'long' });
-    const weekday = date.toLocaleDateString(locale, { weekday: 'long' });
+    const formattedDate = date.toLocaleDateString(locale, { day: 'numeric', month: 'long', timeZone: 'UTC' });
+    const weekday = date.toLocaleDateString(locale, { weekday: 'long', timeZone: 'UTC' });
     const completedCount = goalsForSelectedDate.filter(g => g.status === 'completed').length;
-
-    useEffect(() => {
-        setDate(esterdayDate);
-    }, [goalsForSelectedDate])
 
     const clicGoals = (goalsData) => {
         if (loading) {
@@ -49,8 +44,7 @@ const Yesterday = ({ addTextGenerationData, setDisplay, deletePoints, setSavingG
         const completing = action === 'complete';
         const notice = notifications.begin(t(completing ? 'completingGoal' : 'cancelingGoal'));
         try {
-            const result = await dispatch(changeGoalCompletion(userId, goal.id, action, esterdayDate));
-            setSavingGoals(result.user.savingGoals);
+            await dispatch(changeGoalCompletion(userId, goal.id, action, selectedDate));
             notice.success(t(completing ? 'goalCompleted' : 'goalCanceled'));
         } catch (error) {
             console.error('Could not save yesterday goal:', error);
@@ -64,25 +58,26 @@ const Yesterday = ({ addTextGenerationData, setDisplay, deletePoints, setSavingG
     const addNewStatusInProgress = goal => performCompletion(goal, 'undo');
 
     const map = goalsForSelectedDate.map(g => {
+        const hasTime = g.durationMinutes != null || Boolean(g.targetTime);
+        const title = hasTime
+            ? (g.targetTime ? g.timeBaseTitle : g.durationBaseTitle) || g.baseTitle || g.title
+            : g.title;
         return <div
             key={g.id}
             onClick={() => { clicGoals(g) }}
         >
             <div
                 className={`${c.blok} ${c.goalCard}`}
+                data-goal-card=""
                 data-completed={g.status === 'completed' ? 'true' : undefined}
             >
                 <GoalIcon goal={g} />
                 <div className={c.goalText}>
-                    <div className={c.title} title={g.title}>
-                        {g.durationMinutes != null || g.targetTime
-                            ? (g.targetTime ? g.timeBaseTitle : g.durationBaseTitle) || g.baseTitle || g.title
-                            : g.title}
-                    </div>
-                    {(g.durationMinutes != null || g.targetTime) ? (
-                        <div className={c.goalTime}>{g.targetTime || formatGoalDuration(g.durationMinutes, language)}</div>
+                    <GoalTitle className={c.title} hasMeta={hasTime} title={title} />
+                    {hasTime ? (
+                        <div className={c.goalTime} data-goal-meta="">{g.targetTime || formatGoalDuration(g.durationMinutes, language)}</div>
                     ) : null}
-                    <div className={c.pts}>{g.points} {t(language === 'ru' ? pointsLabelKey(g.points, language) : 'pts')}</div>
+                    <div className={c.pts} data-goal-meta="">{g.points} {t(language === 'ru' ? pointsLabelKey(g.points, language) : 'pts')}</div>
                 </div>
                 {g.status === 'in_progress' && <div>
                     <GoalStatusIcon />

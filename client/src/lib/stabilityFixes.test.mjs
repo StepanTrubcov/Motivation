@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { planGoalLifecycle, commitGoalLifecycle } from './goalLifecycle.mjs';
+import { CUSTOM_GOAL_TITLE_MAX_LENGTH } from './customGoalTitle.mjs';
 import { dailyGoalUpdate } from './dailyGoalRollover.mjs';
 import { canUnlockAchievement } from './achievementEligibility.mjs';
 import { ACHIEVEMENT_TEMPLATES } from './achievementTemplates.mjs';
@@ -43,6 +44,19 @@ test('Lifecycle rollback covers creation when saving the user fails; serializati
   await assert.rejects(commitGoalLifecycle(db, user.id, { action: 'create', requestId: randomUUID(), title: 'Sing', category: 'Self_development', selectedOption: 30 }), /write failed/);
   assert.equal(attempts, 2);
   assert.equal(committed, 0);
+});
+test('Custom goals accept a trimmed title at the limit and reject longer titles before saving', async () => {
+  const limitTitle = 'Я'.repeat(CUSTOM_GOAL_TITLE_MAX_LENGTH);
+  const db = { $transaction: fn => fn({
+    user: { findUnique: async () => user, update: async ({ data }) => ({ ...user, ...data }) },
+    goal: { findFirst: async () => null, create: async ({ data }) => data },
+  }) };
+  const input = { action: 'create', requestId: randomUUID(), category: 'Discipline', selectedOption: 30 };
+  const result = await commitGoalLifecycle(db, user.id, { ...input, title: `  ${limitTitle}  ` });
+  assert.equal(result.goal.title, limitTitle);
+  for (const title of [limitTitle + 'Я', '   ', {}]) {
+    await assert.rejects(commitGoalLifecycle(db, user.id, { ...input, title }), { status: 400 });
+  }
 });
 test('UTC day rollover handles midnight, leap day, completed expiration and retains progress', () => {
   assert.deepEqual(dailyGoalUpdate({ ...goal, status: 'completed', completionDate: new Date('2026-10-31T23:59:59Z') }, now), { status: 'in_progress', completionDate: null });

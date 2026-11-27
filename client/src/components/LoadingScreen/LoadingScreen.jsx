@@ -8,7 +8,7 @@ import LoadingSpinner from '@/components/LoadingSpinner/LoadingSpinner';
 import c from './LoadingScreen.module.css';
 
 const LoadingScreen = ({ title, error, onRetry }) => {
-  const { t } = useLanguage();
+  const { t, languageReady } = useLanguage();
   const reducedMotion = useReducedMotion();
   const [name, setName] = useState(null);
   const [theme, setTheme] = useState(null);
@@ -72,12 +72,12 @@ const LoadingScreen = ({ title, error, onRetry }) => {
         )}
       </div>
       <div className={c.topBlock}>
-        <h1 className={c.greeting}>{t('welcome')} {(name || t('warrior')).toUpperCase()}!</h1>
+        {languageReady && <h1 className={c.greeting}>{t('welcome')} {(name || t('warrior')).toUpperCase()}!</h1>}
         <div className={c.status} role="status" aria-live="polite">
-          <p className={c.subtitle}>{error || title || t('loadingGoalsInProgress')}</p>
+          {languageReady && <p className={c.subtitle}>{error || title || t('loadingGoalsInProgress')}</p>}
           {!error && <LoadingSpinner className={c.spinner} size={22} />}
         </div>
-        {error && <button type="button" className={c.retry} onClick={onRetry}>{t('retry') === 'retry' ? 'Попробовать ещё раз' : t('retry')}</button>}
+        {error && languageReady && <button type="button" className={c.retry} onClick={onRetry}>{t('retry')}</button>}
       </div>
     </div>
   );

@@ -29,7 +29,9 @@ enum UserLanguage {
 model User {
   id                String              @id @default(cuid())
   telegramId        String              @unique
-  language          UserLanguage        @default(rus)
+  language          UserLanguage?
+  reminderSettings  Json?
+  reminderDelivery  BotReminderDelivery?
   firstName         String?
   username          String?
   photoUrl          String?
@@ -48,6 +50,12 @@ model User {
   registrationDate  DateTime?           @default(now())
   createdAt         DateTime            @default(now())
   updatedAt         DateTime            @default(now()) @updatedAt
+}
+
+model BotReminderDelivery {
+  userId String @id
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  state  Json
 }
 
 model Achievement {

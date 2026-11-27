@@ -1,5 +1,7 @@
+import { useUserDay } from '@/lib/hooks/useUserDay';
+import { shiftDay } from '@/lib/userDay.mjs';
 import { getStreakSnapshot } from '@/lib/streakCelebrations.mjs';
-import React, { useState, useMemo, useEffect } from "react";
+import React, { useMemo } from "react";
 import Yesterday from "./Yesterday";
 import { connect } from "react-redux";
 import { useLanguage } from '@/context/LanguageContext';
@@ -8,25 +10,13 @@ import { addStatus, addStatusNew, checkTimeGoalsSaving, newStatusSavingGoal } fr
 import { deletePoints, setPoints } from "@/redux/profile_reducer";
 import { addTextGenerationData } from "@/redux/generation_reducer";
 
-function computeSeries(calendar) {
-    return getStreakSnapshot(calendar).days;
-}
-
 const YesterdayConteiner = (props) => {
     const { language } = useLanguage();
-    const dates = new Date();
-    dates.setUTCDate(dates.getUTCDate() - 1);
-    const esterdayDate = dates.toISOString().split('T')[0]
-
-    const [date, setDate] = useState(esterdayDate);
-    const [savingGoals, setSavingGoals] = useState(null);
-
-    useEffect(() => {
-        checkTimeGoalsSaving(props.profile.telegramId);
-    }, [props.timeGoalsSaving])
+    const today = useUserDay();
+    const date = shiftDay(today, -1);
 
     const goalsForSelectedDate = useMemo(() => {
-        const goalsData = savingGoals || props.timeGoalsSaving;
+        const goalsData = props.timeGoalsSaving;
 
         if (!date || !goalsData || !props.goals) {
             return [];
@@ -63,20 +53,19 @@ const YesterdayConteiner = (props) => {
             console.error('Error translating goals in YesterdayConteiner:', error);
             return resultGoals;
         }
-    }, [date, savingGoals, props.timeGoalsSaving, props.goals, language]);
+    }, [date, props.timeGoalsSaving, props.goals, language]);
 
-    const series = useMemo(() => computeSeries(props.timeGoalsSaving), [props.timeGoalsSaving]);
+    const series = useMemo(() => getStreakSnapshot(props.timeGoalsSaving, today).days, [props.timeGoalsSaving, today]);
 
     const isTodayCompleted = useMemo(() => {
         if (!props.timeGoalsSaving || !Array.isArray(props.timeGoalsSaving)) return false;
-        const today = new Date().toISOString().split("T")[0];
         const todayDay = props.timeGoalsSaving.find((item) => item.date === today);
         return todayDay?.goalData?.some((g) => g.status === "completed") ?? false;
-    }, [props.timeGoalsSaving]);
+    }, [props.timeGoalsSaving, today]);
 
     return <div>
 
-        {goalsForSelectedDate.length !== 0 && <Yesterday addTextGenerationData={props.addTextGenerationData} series={series} isTodayCompleted={isTodayCompleted} setDisplay={props.setDisplay} deletePoints={props.deletePoints} setSavingGoals={setSavingGoals} newStatusSavingGoal={props.newStatusSavingGoal} profile={props.profile} userId={props.userId} addStatus={props.addStatus} setPoints={props.setPoints} checkTimeGoalsSaving={props.checkTimeGoalsSaving} setDate={setDate} goalsForSelectedDate={goalsForSelectedDate} addStatusNew={props.addStatusNew} />}
+        {goalsForSelectedDate.length !== 0 && <Yesterday addTextGenerationData={props.addTextGenerationData} series={series} isTodayCompleted={isTodayCompleted} setDisplay={props.setDisplay} deletePoints={props.deletePoints} newStatusSavingGoal={props.newStatusSavingGoal} profile={props.profile} userId={props.userId} addStatus={props.addStatus} setPoints={props.setPoints} checkTimeGoalsSaving={props.checkTimeGoalsSaving} selectedDate={date} goalsForSelectedDate={goalsForSelectedDate} addStatusNew={props.addStatusNew} />}
     </div>
 }
 

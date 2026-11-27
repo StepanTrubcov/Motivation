@@ -1,3 +1,4 @@
+import { withUserApi } from '@/lib/userApiAccess.mjs';
 import { prisma } from '@/lib/prisma/prismaPostgresClient';
 import { NextResponse } from 'next/server';
 
@@ -19,7 +20,7 @@ function removeGoalFromToday(goals, goalId) {
   return removeGoalFromDate(goals, today, goalId);
 }
 
-export async function POST(request) {
+async function post(request) {
   try {
     const { userId, goalId } = await request.json();
     
@@ -66,3 +67,5 @@ export async function POST(request) {
     return NextResponse.json({ success: false, error: error.message }, { status: 500 });
   }
 }
+
+export const POST = withUserApi(post, { body: "userId" });

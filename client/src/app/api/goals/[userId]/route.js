@@ -1,3 +1,4 @@
+import { withUserApi } from '@/lib/userApiAccess.mjs';
 import { readSnapshot } from '@/lib/progress/readSnapshot.mjs';
 import frozenCatalogs from '@/lib/progress/goalCatalogVersions.json';
 import { readUser, readGoals } from '@/lib/progress/store.mjs';
@@ -10,7 +11,7 @@ import { goalsTranslations } from '@/utils/goalsTranslations';
 // Чтобы Next.js не кэшировал ответ и всегда пересчитывал language по БД.
 export const dynamic = 'force-dynamic';
 
-export async function GET(request, { params }) {
+async function get(request, { params }) {
   try {
     const { userId } = await params;
 
@@ -56,3 +57,5 @@ export async function GET(request, { params }) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 }
+
+export const GET = withUserApi(get, { param: "userId", databaseId: true });

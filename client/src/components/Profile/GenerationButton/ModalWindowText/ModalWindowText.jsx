@@ -12,7 +12,7 @@ const ModalWindowText = ({ isModalOpenText, closeModalText }) => {
     const { onTutorialActionDone, currentStep } = useTutorial();
     const isReportViewStep = currentStep?.id === 'report-view';
     const copyToClipboard = async (text) => {
-        const notice = toast.begin(t('generating'));
+        const notice = toast.begin(t('copyingReport'));
         try {
             await navigator.clipboard.writeText(text);
             notice.success(t('reportCopied'));

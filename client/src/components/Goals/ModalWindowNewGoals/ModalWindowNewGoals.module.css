@@ -58,31 +58,6 @@
   box-shadow: var(--surface-shadow);
 }
 
-.closeButton {
-  position: absolute;
-  top: 0.75rem;
-  right: 0.75rem;
-  background: none;
-  border: none;
-  color: #ec0000;
-  cursor: pointer;
-  transition: color 0.2s;
-}
-
-.closeButton:hover {
-  color: #000000;
-}
-
-.modalTitle {
-  font-size: 1.25rem;
-  font-weight: 700;
-  margin-bottom: 1rem;
-  text-align: center;
-  color: var(--accent-green, #00ff1e);
-  text-shadow: 0 0 8px var(--accent-green-glow, rgba(0, 255, 42, 0.8));
-  transition: color 0.3s ease;
-}
-
 .modalText {
   color: var(--foreground, #ffffff);
   margin-bottom: 1.5rem;
@@ -312,27 +287,41 @@
   border-radius: 18px;
 }
 
+.modalHeader {
+  --close-button-size: 44px;
+  display: grid;
+  grid-template-columns: var(--close-button-size) minmax(0, 1fr) var(--close-button-size);
+  align-items: center;
+  margin-bottom: 4px;
+}
+
 .closeButton {
-  top: 0.9rem;
-  right: 0.9rem;
-  width: 38px;
-  height: 38px;
+  grid-column: 3;
+  grid-row: 1;
+  width: var(--close-button-size);
+  height: var(--close-button-size);
   display: grid;
   place-items: center;
-  border: var(--surface-border);
+  padding: 0;
+  border: 0;
   border-radius: var(--radius-control);
   color: var(--foreground);
-  background: var(--surface-bg);
+  background: transparent;
+  cursor: pointer;
+  transition: color 0.2s;
 }
 
 .closeButton:hover { color: var(--accent-orange, #f19a58); }
 
 .modalTitle {
-  margin: 0 42px 6px;
+  grid-column: 2;
+  grid-row: 1;
+  margin: 0;
   color: var(--foreground);
   font-size: 1.35rem;
+  font-weight: 700;
   line-height: 1.25;
-  text-shadow: none;
+  text-align: center;
 }
 
 .modalTextInfo {

@@ -1,7 +1,8 @@
+import { withServiceApi } from '@/lib/userApiAccess.mjs';
 import { prisma } from '@/lib/prisma/prismaPostgresClient';
 import { NextResponse } from 'next/server';
 
-export async function GET() {
+async function get() {
     try {
         console.log('Fetching all user IDs from database');
 
@@ -28,3 +29,5 @@ export async function GET() {
         return NextResponse.json({ error: 'Не удалось получить ID пользователей' }, { status: 500 });
     }
 }
+
+export const GET = withServiceApi(get);

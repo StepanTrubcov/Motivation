@@ -12,6 +12,7 @@ import TutorialRouteSync from '@/components/Tutorial/TutorialRouteSync';
 import '@/styles/App.css';
 import '@/styles/index.css';
 import './globals.css';
+import snow from './snow.module.css';
 
 export const metadata = {
   title: 'Motivation App - Достигай целей каждый день',
@@ -49,7 +50,7 @@ export default function RootLayout({ children }) {
           }}
         />
       </head>
-      <body suppressHydrationWarning className="telegram-dark">
+      <body suppressHydrationWarning className={`telegram-dark ${snow.page}`}>
         <script
           dangerouslySetInnerHTML={{
             __html: `
@@ -76,6 +77,7 @@ export default function RootLayout({ children }) {
             `,
           }}
         />
+        <div className={snow.snowfall} aria-hidden="true" />
         <LanguageProvider>
           <ReduxProvider>
             <ThemeProvider>

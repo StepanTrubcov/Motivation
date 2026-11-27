@@ -1,3 +1,4 @@
+import { withUserApi } from '@/lib/userApiAccess.mjs';
 import { readSnapshot } from '@/lib/progress/readSnapshot.mjs';
 import { readUser, readGoals, readAchievements } from '@/lib/progress/store.mjs';
 import { decorateAchievementArtwork } from '@/lib/achievementImages';
@@ -6,7 +7,7 @@ import { NextResponse } from 'next/server';
 import { syncAchievementCatalog } from '@/lib/syncAchievementCatalog.mjs';
 import { achievementProgress } from '@/lib/achievementEligibility.mjs';
 
-export async function POST(request, { params }) {
+async function post(request, { params }) {
   try {
     const { id } = await params;
     return NextResponse.json(await syncAchievementCatalog(prisma, id));
@@ -15,7 +16,7 @@ export async function POST(request, { params }) {
     return NextResponse.json({ error: 'Не удалось загрузить ачивки' }, { status: 500 });
   }
 }
-export async function GET(request, { params }) {
+async function get(request, { params }) {
   try {
     const { id: userId } = await params;
     const { assignments, user, goals } = await readSnapshot(prisma, async tx => {
@@ -30,3 +31,6 @@ export async function GET(request, { params }) {
     return NextResponse.json({ error: 'Не удалось загрузить ачивки' }, { status: 500 });
   }
 }
+
+export const GET = withUserApi(get, { param: "id", databaseId: true });
+export const POST = withUserApi(post, { param: "id", databaseId: true });

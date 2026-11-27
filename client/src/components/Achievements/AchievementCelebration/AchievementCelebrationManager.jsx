@@ -27,17 +27,18 @@ export default function AchievementCelebrationManager() {
   useEffect(() => {
     if (!userId) return;
     const url = new URL(window.location.href);
-    const replay = url.searchParams.get('achievementReplay') === '1';
+    const replay = process.env.NODE_ENV === 'development' && url.searchParams.get('achievementReplay') === '1';
     if (replay) {
       url.searchParams.delete('achievementReplay');
       window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
     }
-    const refresh = () => setSession({ userId, seen: readSeenAchievements(userId, getStorage()) });
     setSession(previous => previous?.userId === userId ? previous : {
-      userId, seen: replay ? new Set() : readSeenAchievements(userId, getStorage()),
+      userId, replay, seen: replay ? new Set() : readSeenAchievements(userId, getStorage()), active: null,
     });
     const storageEvent = event => {
-      if (!event.key || event.key === celebrationStorageKey(userId)) refresh();
+      if (event.key && event.key !== celebrationStorageKey(userId)) return;
+      const seen = readSeenAchievements(userId, getStorage());
+      setSession(previous => previous?.userId === userId && !previous.replay ? { ...previous, seen } : previous);
     };
     window.addEventListener('storage', storageEvent);
     return () => window.removeEventListener('storage', storageEvent);
@@ -61,18 +62,31 @@ export default function AchievementCelebrationManager() {
   }, []);
 
   const translated = useMemo(() => translateAchievements(achievements || [], language), [achievements, language]);
-  const pending = session?.userId === userId ? pendingAchievements(translated, session.seen) : [];
-  const achievement = pending[0];
+  const currentSession = userId && session?.userId === userId ? session : null;
+  const achievement = currentSession?.active;
+  const currentShare = shareAchievement?.celebrationUserId === userId ? shareAchievement : null;
+  const pending = currentSession ? pendingAchievements(translated, currentSession.seen, {
+    onboardingRewards: onboardingStage === 'rewards', replay: currentSession.replay,
+  }) : [];
+  const next = pending[0];
+
   useEffect(() => {
-    if (onboardingStage === 'rewards' && session?.userId === userId && !pending.length && !shareAchievement) rewardsFinished();
-  }, [onboardingStage, session, userId, pending.length, shareAchievement, rewardsFinished]);
-  const acknowledge = () => {
-    if (!achievement) return;
-    acknowledgeAchievement(userId, achievement, getStorage());
-    setSession(previous => ({ userId, seen: new Set([
-      ...(previous?.userId === userId ? previous.seen : []),
-      achievementCelebrationId(achievement),
-    ]) }));
+    if (!next || achievement || currentShare || !visible || blocked || tutorialOpen ||
+        !['done', 'rewards'].includes(onboardingStage)) return;
+    const seen = acknowledgeAchievement(userId, next, getStorage());
+    setSession(previous => previous?.userId === userId && !previous.active ? {
+      ...previous,
+      active: next,
+      seen: previous.replay ? new Set([...previous.seen, achievementCelebrationId(next)]) : seen,
+    } : previous);
+  }, [next, achievement, currentShare, visible, blocked, tutorialOpen, onboardingStage, userId]);
+
+  useEffect(() => {
+    if (onboardingStage === 'rewards' && currentSession && !next && !achievement && !currentShare) rewardsFinished();
+  }, [onboardingStage, currentSession, next, achievement, currentShare, rewardsFinished]);
+
+  const close = () => {
+    setSession(previous => previous?.userId === userId ? { ...previous, active: null } : previous);
   };
   const share = () => {
     setShareAchievement({
@@ -80,13 +94,13 @@ export default function AchievementCelebrationManager() {
       img: resolveAchievementImage(achievement.image, achievement),
       celebrationUserId: userId,
     });
-    acknowledge();
+    close();
   };
 
   return <>
-    {achievement && ['done', 'rewards'].includes(onboardingStage) && visible && !blocked && !tutorialOpen && !shareAchievement && (
-      <AchievementCelebration key={achievementCelebrationId(achievement)} achievement={achievement} onClose={acknowledge} onShare={share} />
+    {achievement && (
+      <AchievementCelebration key={achievementCelebrationId(achievement)} achievement={achievement} onClose={close} onShare={share} />
     )}
-    {shareAchievement?.celebrationUserId === userId && <ModalWindowMe isModalOpen={shareAchievement} closeModal={() => setShareAchievement(null)} />}
+    {currentShare && <ModalWindowMe isModalOpen={currentShare} closeModal={() => setShareAchievement(null)} />}
   </>;
 }

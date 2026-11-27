@@ -1,6 +1,6 @@
 'use client';
 import React, { useState, useEffect } from "react";
-import { Settings, X, HelpCircle, Moon, Share2, Languages, GraduationCap, Palette, ChevronRight } from "lucide-react";
+import { Bell, Settings, X, HelpCircle, Moon, Share2, Languages, GraduationCap, Palette, ChevronRight } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { notifications as toast } from "@/lib/notifications";
 import { useSelector } from 'react-redux';
@@ -8,6 +8,7 @@ import { useTheme } from '@/context/ThemeContext';
 import { useLanguage } from '@/context/LanguageContext';
 import { useTutorial } from '@/context/TutorialContext';
 import { updateUserLanguage } from '@/lib/api/Api';
+import ReminderTime from '@/components/ReminderTime/ReminderTime';
 import c from './QuestionButton.module.css';
 import { ACCENT_COLORS } from '@/lib/accentColors';
 
@@ -15,6 +16,7 @@ const QuestionButton = () => {
     const [isSettingsOpen, setIsSettingsOpen] = useState(false);
     const [isColorPickerOpen, setIsColorPickerOpen] = useState(false);
     const [isLanguagePickerOpen, setIsLanguagePickerOpen] = useState(false);
+    const [isReminderOpen, setIsReminderOpen] = useState(false);
     const { theme, toggleTheme, accentColor, setAccentColor } = useTheme();
     const { language, changeLanguage, t } = useLanguage();
     const { startTutorial, currentStep, isOpen: isTutorialOpen, onTutorialOpenSettings, isColorPickerOpenForTutorial, setIsColorPickerOpenForTutorial } = useTutorial();
@@ -123,6 +125,12 @@ const QuestionButton = () => {
             }
         },
         {
+            id: 'reminders',
+            icon: Bell,
+            label: t('reminderSettings'),
+            action: () => setIsReminderOpen(true),
+        },
+        {
             id: 'tutorial',
             icon: GraduationCap,
             label: t('tutorial'),
@@ -156,7 +164,7 @@ const QuestionButton = () => {
             </button>
 
             <AnimatePresence>
-                {isSettingsOpen && !isColorPickerOpen && !isLanguagePickerOpen && (
+                {isSettingsOpen && !isColorPickerOpen && !isLanguagePickerOpen && !isReminderOpen && (
                     <motion.div
                         className={c.modalBackdrop}
                         initial={{ opacity: 0 }}
@@ -235,6 +243,15 @@ const QuestionButton = () => {
                     </motion.div>
                 )}
             </AnimatePresence>
+
+            {isReminderOpen && (
+                <ReminderTime
+                    key={telegramId}
+                    loadSaved
+                    onClose={() => setIsReminderOpen(false)}
+                    onSaved={() => toast.success(t('reminderSaved'))}
+                />
+            )}
 
             {/* Модальное окно выбора цвета */}
             <AnimatePresence>

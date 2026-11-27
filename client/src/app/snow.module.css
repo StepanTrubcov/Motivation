@@ -1,0 +1,52 @@
+.page {
+  isolation: isolate;
+}
+
+.snowfall {
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.snowfall::before,
+.snowfall::after {
+  content: '';
+  position: absolute;
+  inset: calc(-1 * var(--snow-tile-height)) -16px 0;
+  background-size: var(--snow-tile-width) var(--snow-tile-height);
+  animation: snow-fall var(--snow-duration) linear var(--snow-offset) infinite;
+}
+
+.snowfall::before {
+  --snow-tile-width: 290px;
+  --snow-tile-height: 310px;
+  --snow-duration: 19s;
+  --snow-offset: -6s;
+  --snow-drift: 9px;
+  background-image: url('/Image/seasonal/snow-far.webp');
+}
+
+.snowfall::after {
+  --snow-tile-width: 315px;
+  --snow-tile-height: 370px;
+  --snow-duration: 13s;
+  --snow-offset: -8s;
+  --snow-drift: -14px;
+  background-image: url('/Image/seasonal/snow-near.webp');
+  background-position: 31px 0;
+}
+
+/* Moving exactly one tile keeps the animation continuous. */
+@keyframes snow-fall {
+  from { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(var(--snow-drift), calc(var(--snow-tile-height) / 2), 0); }
+  to { transform: translate3d(0, var(--snow-tile-height), 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .snowfall {
+    display: none;
+  }
+}

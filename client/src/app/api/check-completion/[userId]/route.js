@@ -1,3 +1,4 @@
+import { withUserApi } from '@/lib/userApiAccess.mjs';
 import { readSnapshot } from '@/lib/progress/readSnapshot.mjs';
 import frozenCatalogs from '@/lib/progress/goalCatalogVersions.json';
 import { readUser, readGoals } from '@/lib/progress/store.mjs';
@@ -8,7 +9,7 @@ import { goalsTranslations } from '@/utils/goalsTranslations';
 import { decorateGoalTime, getSavedGoalTimeSettings } from '@/lib/goalTimeOptions';
 import { TEST_CATALOG_USER_ID, decorateTestGoal } from '@/lib/testGoalCatalog';
 
-export async function POST(request, { params }) {
+async function post(request, { params }) {
   try {
     const { userId } = await params;
 
@@ -47,3 +48,5 @@ export async function POST(request, { params }) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 }
+
+export const POST = withUserApi(post, { param: "userId", databaseId: true });
