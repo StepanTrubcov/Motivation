@@ -11,6 +11,9 @@ import { updateUserLanguage } from '@/lib/api/Api';
 import ReminderTime from '@/components/ReminderTime/ReminderTime';
 import c from './QuestionButton.module.css';
 import { ACCENT_COLORS } from '@/lib/accentColors';
+import { version } from '../../../../../package.json';
+
+const displayVersion = version.replace(/^(\d+\.\d+)\.0$/, '$1');
 
 const QuestionButton = () => {
     const [isSettingsOpen, setIsSettingsOpen] = useState(false);
@@ -238,6 +241,7 @@ const QuestionButton = () => {
                                         </button>
                                     );
                                 })}
+                                <p className={c.appVersion}>{t('appVersion')} {displayVersion}</p>
                             </div>
                         </motion.div>
                     </motion.div>

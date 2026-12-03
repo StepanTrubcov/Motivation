@@ -45,6 +45,7 @@ const translations = {
         language: 'Смена языка',
         tutorial: 'Пройти обучение',
         share: 'Поделиться',
+        appVersion: 'Версия',
         shareInviteText: 'Эй, начинай прокачивать свою дисциплину вместе со мной в @BotMotivation_TG_bot',
         shareCopied: 'Сообщение скопировано!',
         shareGenericFailed: 'Не удалось поделиться',
@@ -156,6 +157,7 @@ const translations = {
         goalTakenDays: 'дней!',
         goalTakeError: 'Ошибка при взятии цели:',
         goalTakeErrorRetry: 'Не удалось взять цель. Попробуйте снова.',
+        activeGoalLimit: 'Нельзя брать больше {limit} целей',
         // ModalWindowNewGoals
         addCustomGoal: 'Добавить свою цель',
         addCustomGoalInfo: 'Цель появится в ваших целях сразу после создания.',
@@ -444,6 +446,7 @@ const translations = {
         language: 'Change language',
         tutorial: 'Take tutorial',
         share: 'Share',
+        appVersion: 'Version',
         shareInviteText: 'Hey, start leveling up your discipline with me in @BotMotivation_TG_bot',
         shareCopied: 'Message copied!',
         shareGenericFailed: 'Failed to share',
@@ -555,6 +558,7 @@ const translations = {
         goalTakenDays: 'days!',
         goalTakeError: 'Error taking goal:',
         goalTakeErrorRetry: 'Failed to take goal. Please try again.',
+        activeGoalLimit: 'You can have up to {limit} active goals',
         // ModalWindowNewGoals
         addCustomGoal: 'Add your own goal',
         addCustomGoalInfo: 'The goal will appear in your goals as soon as it is created.',

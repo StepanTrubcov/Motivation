@@ -15,6 +15,7 @@ const ModalWindow = ({
     tutorialPhase,
     onTutorialDurationSelect,
     onTutorialTakeGoalConfirm,
+    goalLimit,
 }) => {
     const { t, language } = useLanguage();
 
@@ -106,7 +107,7 @@ const ModalWindow = ({
     };
 
     const handleAddStatus = async () => {
-        if (submitting || selectedOption === null || (hasDurationPicker && selectedDuration === null) || (hasTimePicker && !selectedTime)) return;
+        if (goalLimit || submitting || selectedOption === null || (hasDurationPicker && selectedDuration === null) || (hasTimePicker && !selectedTime)) return;
         setSubmitting(true);
         try {
             await addNewStatus(selectedOption, {
@@ -143,6 +144,7 @@ const ModalWindow = ({
             >
                 <motion.div
                     ref={modalContentRef}
+                    data-goal-limit={goalLimit ? '' : undefined}
                     className={`${styles.modalContent} ${showTutorialDimInModal ? styles.modalContentTutorialDim : ''} ${showTutorialDimInModal ? styles.tutorialModalFullHighlight : ''}`}
                     initial={{ scale: 0.8, opacity: 0 }}
                     animate={{ scale: 1, opacity: 1 }}
@@ -162,7 +164,7 @@ const ModalWindow = ({
                         <h2 className={styles.modalTitle} aria-live="polite">{liveTitle}</h2>
                     </div>
                     {/* {!hasDurationPicker && !hasTimePicker && <p className={styles.modalText}>{isModalOpen.description}</p>} */}
-                    <div>
+                    <fieldset className={styles.goalControls} disabled={Boolean(goalLimit)}>
                         {quantityOptions.length > 0 && <section className={styles.choiceSection}>
                             <div className={styles.choiceHeading}>{language === 'ru' ? 'Количество на день' : 'Daily quantity'}</div>
                             <div className={styles.choiceGroup} role="group" aria-label={language === 'ru' ? 'Количество' : 'Quantity'}>
@@ -225,12 +227,13 @@ const ModalWindow = ({
                         <button
                             onClick={handleAddStatus}
                             className={`${styles.actionButton} ${showTutorialButtonHighlight ? styles.tutorialHighlightButton : ''}`}
-                            disabled={submitting || selectedOption === null || (hasDurationPicker && selectedDuration === null) || (hasTimePicker && !selectedTime)}
+                            disabled={Boolean(goalLimit) || submitting || selectedOption === null || (hasDurationPicker && selectedDuration === null) || (hasTimePicker && !selectedTime)}
                             {...(isTutorialGoalModal ? { 'data-tutorial-id': 'goals-take-modal-button' } : {})}
                         >
                             {t('takeGoalFor')} {number.find((item) => item.value === selectedOption)?.name}
                         </button>
-                    </div>
+                    </fieldset>
+                    {goalLimit && <p className={styles.goalLimitNotice} role="status">{goalLimit}</p>}
                 </motion.div>
 
                 {!isTutorialGoalModal && (

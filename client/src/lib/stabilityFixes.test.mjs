@@ -36,7 +36,7 @@ test('Lifecycle rollback covers creation when saving the user fails; serializati
     let created = false;
     try {
       const result = await fn({ user: { findUnique: async () => user, update: async () => { throw new Error('write failed'); } },
-        goal: { findFirst: async () => null, create: async ({ data }) => { created = true; return data; } } });
+        goal: { findFirst: async () => null, findMany: async () => [], create: async ({ data }) => { created = true; return data; } } });
       if (created) committed++;
       return result;
     } catch (error) { throw error; }
@@ -49,7 +49,7 @@ test('Custom goals accept a trimmed title at the limit and reject longer titles 
   const limitTitle = 'Я'.repeat(CUSTOM_GOAL_TITLE_MAX_LENGTH);
   const db = { $transaction: fn => fn({
     user: { findUnique: async () => user, update: async ({ data }) => ({ ...user, ...data }) },
-    goal: { findFirst: async () => null, create: async ({ data }) => data },
+    goal: { findFirst: async () => null, findMany: async () => [], create: async ({ data }) => data },
   }) };
   const input = { action: 'create', requestId: randomUUID(), category: 'Discipline', selectedOption: 30 };
   const result = await commitGoalLifecycle(db, user.id, { ...input, title: `  ${limitTitle}  ` });

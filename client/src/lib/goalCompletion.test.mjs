@@ -37,7 +37,8 @@ test('inactive goals and previous-day undo are rejected before writes', () => {
     assert.throws(() => planGoalCompletion(user, { ...goal, status: 'not_started' }, 'complete', id, now));
     assert.throws(() => planGoalCompletion(user, { ...goal, status: 'completed', completionDate: new Date('2026-10-28') }, 'undo', id, now));
 });
-test('database failure rolls back goal and points; serialization conflicts retry safely', async () => {
+test('database failure rolls back goal and points; serialization conflicts retry safely', async ({ mock }) => {
+    mock.timers.enable({ apis: ['Date'], now });
     let state = structuredClone({ user, goal }), failures = 0;
     const db = { $transaction: async fn => {
         const snapshot = structuredClone(state);

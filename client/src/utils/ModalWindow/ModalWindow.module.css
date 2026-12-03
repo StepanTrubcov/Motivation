@@ -447,3 +447,25 @@
 :global(.light-theme) .actionButton { background: var(--accent-green); color: var(--accent-on); }
 :global(.light-theme) .actionButton:hover { background: var(--accent-green); filter: brightness(.95); }
 :global(.light-theme) .actionButton:disabled { background: var(--card-bg-tertiary); color: var(--muted-foreground); filter: none; }
+
+.goalControls {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.modalContent[data-goal-limit] {
+  filter: grayscale(1);
+}
+
+.goalControls:disabled {
+  opacity: 0.62;
+}
+
+.goalLimitNotice {
+  margin: 12px 0 0;
+  color: var(--foreground);
+  font-size: 0.875rem;
+  text-align: center;
+}

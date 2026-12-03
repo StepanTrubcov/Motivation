@@ -2,6 +2,7 @@ import { withUserApi } from '@/lib/userApiAccess.mjs';
 import { prisma } from '@/lib/prisma/prismaPostgresClient';
 import { NextResponse } from 'next/server';
 import { commitGoalLifecycle } from '@/lib/goalLifecycle.mjs';
+import { ACTIVE_GOAL_LIMIT_REACHED } from '@/lib/goalActivity.mjs';
 import { getGoalTimeConfig, getSavedGoalTimeSettings } from '@/lib/goalTimeOptions';
 
 async function post(request, { params }) {
@@ -21,6 +22,9 @@ async function post(request, { params }) {
     return NextResponse.json({ ...result, goal: { ...result.goal,
       ...(['in_progress', 'completed'].includes(result.goal.status) ? getSavedGoalTimeSettings(result.goal, result.user.savingGoals) : {}) } });
   } catch (error) {
+    if (error.code === ACTIVE_GOAL_LIMIT_REACHED) {
+      return NextResponse.json({ error: error.message, code: error.code }, { status: 409 });
+    }
     return NextResponse.json({ error: error.status ? error.message : 'Не удалось сохранить цель' }, { status: error.status || 500 });
   }
 }

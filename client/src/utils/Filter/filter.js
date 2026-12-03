@@ -101,7 +101,7 @@ const Filter = (
             data-tutorial-id={d.id === lastCreatedGoalId ? 'tutorial-custom-goal' : undefined}
             className={`${c.wrapper} ${canSwipeDelete ? c.swipeWrapper : ''} ${carousel ? c.wrapperCarousel : ''}`}
         >
-            {canSwipeDelete && (
+            {canSwipeDelete && deleteConfirmId !== d.id && (
                 <div className={c.deleteReveal} aria-hidden={swipeState.id !== d.id || swipeState.offset === 0}>
                     <button
                         type="button"
@@ -120,6 +120,7 @@ const Filter = (
             )}
             <div
                 className={`${c.swipeSurface} ${gestureRef.current?.id === d.id && gestureRef.current?.horizontal ? c.swipeDragging : ''}`}
+                hidden={deleteConfirmId === d.id}
                 style={canSwipeDelete ? { transform: `translateX(${swipeState.id === d.id ? swipeState.offset : 0}px)` } : undefined}
             >
             <div
@@ -170,23 +171,25 @@ const Filter = (
                 <div className={c.deleteConfirm} role="alertdialog" aria-modal="true" aria-labelledby={`delete-goal-${d.id}`}>
                     <p id={`delete-goal-${d.id}`}>{t('confirmGoalRemoval')}</p>
                     <div className={c.deleteConfirmActions}>
-                    <button
-                        className={c.cancelDeleteButton}
-                        onClick={() => setDeleteConfirmId(null)}
-                    >
-                        {t('cancelGoalRemoval')}
-                    </button>
-                    <button
-                        className={c.deleteBtn}
-                        onClick={(e) => {
-                            e.stopPropagation();
-                            onDelete(d);
-                            setDeleteConfirmId(null);
-                            setSwipeState({ id: null, offset: 0 });
-                        }}
-                    >
-                        {t('confirmDeleteAction')}
-                    </button>
+                        <button
+                            type="button"
+                            className={c.cancelDeleteButton}
+                            onClick={() => setDeleteConfirmId(null)}
+                        >
+                            {t('cancelGoalRemoval')}
+                        </button>
+                        <button
+                            type="button"
+                            className={c.deleteBtn}
+                            onClick={(e) => {
+                                e.stopPropagation();
+                                onDelete(d);
+                                setDeleteConfirmId(null);
+                                setSwipeState({ id: null, offset: 0 });
+                            }}
+                        >
+                            {t('confirmDeleteAction')}
+                        </button>
                     </div>
                 </div>
             )}

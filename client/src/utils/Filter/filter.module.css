@@ -254,7 +254,10 @@
 .goalText { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 
 /* Goal cards share one fixed footprint, regardless of title or saved time. */
-.goalCard:not(.blokCarousel) { margin-block: var(--space-2); }
+.goalCard:not(.blokCarousel),
+.deleteConfirm {
+    margin-block: var(--space-2);
+}
 
 .goalCard:not(.blokCarousel) { padding-block: 5px; }
 
@@ -357,17 +360,11 @@
 }
 
 .deleteConfirm {
-    position: absolute;
-    z-index: 3;
-    top: var(--space-2);
-    right: 0;
-    bottom: var(--space-2);
-    left: 0;
     display: flex;
     flex-direction: column;
     justify-content: center;
     gap: 8px;
-    box-sizing: border-box;
+    min-height: 70px;
     padding: 10px 14px;
     border: var(--surface-border);
     border-radius: var(--radius-card);
@@ -381,6 +378,7 @@
     font-size: 14px;
     font-weight: 600;
     line-height: 1.25;
+    overflow-wrap: anywhere;
 }
 
 .deleteConfirmActions {
@@ -396,6 +394,7 @@
     border-radius: var(--radius-control);
     font: inherit;
     font-size: 13px;
+    overflow-wrap: anywhere;
     cursor: pointer;
 }
 

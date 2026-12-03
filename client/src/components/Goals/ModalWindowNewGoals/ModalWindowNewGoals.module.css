@@ -434,3 +434,25 @@
 :global(.light-theme) .categoryOptions { background: var(--card-bg); box-shadow: var(--shadow-lg); }
 :global(.light-theme) .submitButton, :global(.light-theme) .button { color: var(--accent-on); background: var(--accent-green); }
 :global(.light-theme) .submitButton:disabled { background: var(--card-bg-tertiary); color: var(--muted-foreground); opacity: 1; }
+
+.goalForm {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.modalContent[data-goal-limit] {
+  filter: grayscale(1);
+}
+
+.goalForm:disabled {
+  opacity: 0.62;
+}
+
+.goalLimitNotice {
+  margin: 12px 0 0;
+  color: var(--foreground);
+  font-size: 0.875rem;
+  text-align: center;
+}

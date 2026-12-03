@@ -3,13 +3,14 @@ import { dailyGoalUpdate } from './dailyGoalRollover.mjs';
 import { readUser, readGoal, writeGoal, writeCalendar, compact } from './progress/store.mjs';
 import { createHash } from 'node:crypto';
 import { CUSTOM_GOAL_TITLE_MAX_LENGTH, normalizeCustomGoalTitle } from './customGoalTitle.mjs';
+import { ACTIVE_GOAL_LIMIT_REACHED, ACTIVE_GOAL_STATUSES, hasReachedActiveGoalLimit } from './goalActivity.mjs';
 const fail = (message, status = 400) => { throw Object.assign(new Error(message), { status }); };
 export function planGoalLifecycle(user, goal, input, now = new Date()) {
   const { action, requestId } = input;
   if (!['take', 'remove', 'create'].includes(action)) fail('Invalid action');
   if (typeof requestId !== 'string' || !/^[\w-]{16,100}$/.test(requestId)) fail('Invalid request ID');
   const zone = userTimeZone(user);
-    const today = userDay(now, zone);
+  const today = userDay(now, zone);
   let days = (user.savingGoals || []).map(day => ({ ...day, goalData: [...(day.goalData || [])] }));
   if (!goal) fail('Goal not found', 404);
   if (days.some(day => day.mutationRequests?.includes(requestId))) return { duplicate: true };
@@ -60,9 +61,20 @@ export async function commitGoalLifecycle(db, userId, input, validateSettings = 
           if (!['Sport', 'Discipline', 'Spirituality', 'Self_development'].includes(input.category)) fail('Invalid goal category');
           goal = { id, userId, title, category: input.category, points: 20, progress: 0, status: 'not_started', description: `Пользовательская цель: ${title}` };
         }
-        const plan = planGoalLifecycle(user, goal, input);
+        const now = new Date();
+        const plan = planGoalLifecycle(user, goal, input, now);
         if (plan.duplicate) return { goal, user: { id: user.id, pts: user.pts, savingGoals: user.savingGoals }, changed: false };
         validateSettings(goal, input);
+        if (input.action !== 'remove') {
+          const goals = await tx[compact(user) ? 'userGoal' : 'goal'].findMany({
+            where: { userId, status: { in: ACTIVE_GOAL_STATUSES } },
+            select: { status: true, startDate: true, selectedOption: true },
+          });
+          const timeZone = userTimeZone(user);
+          if (hasReachedActiveGoalLimit(goals, userDay(now, timeZone), timeZone)) {
+            throw Object.assign(new Error('Active goal limit reached'), { status: 409, code: ACTIVE_GOAL_LIMIT_REACHED });
+          }
+        }
         const settings = Object.fromEntries(['durationMinutes','quantity','targetTime'].filter(k => input[k] != null).map(k => [k,input[k]]));
         const updatedGoal = compact(user) ? await writeGoal(tx, user, goal, { ...plan.goal, ...(input.action !== 'remove' ? { settings } : {}) })
           : input.action === 'create' ? await tx.goal.create({ data: { ...goal, ...plan.goal } })

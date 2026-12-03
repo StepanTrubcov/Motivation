@@ -11,6 +11,8 @@ import { notifications } from "@/lib/notifications";
 import styles from "./Goals.module.css";
 import ModalWindow from "../../utils/ModalWindow/ModalWindow";
 import { setPoints, deletePoints } from "../../redux/profile_reducer";
+import { useUserDay } from '@/lib/hooks/useUserDay';
+import { ACTIVE_GOAL_LIMIT, ACTIVE_GOAL_LIMIT_REACHED, hasReachedActiveGoalLimit } from '@/lib/goalActivity.mjs';
 
 const GoalsConteiner = ({ changeGoalLifecycle, changeGoalCompletion, checkTimeGoalsSaving, deletePoints, deleteGoalsSaving, newStatusSavingGoal, newSavingGoal, NewGoals, profile, goals, userId, addStatusNew, addGoals, addStatus, setPoints }) => {
     const { t, language } = useLanguage();
@@ -19,6 +21,11 @@ const GoalsConteiner = ({ changeGoalLifecycle, changeGoalCompletion, checkTimeGo
     const [loading, setLoading] = useState(true);
     const completionBusy = useRef(false);
     const [query, setQuery] = useState('');
+    const today = useUserDay();
+    const goalLimitMessage = t('activeGoalLimit').replace('{limit}', ACTIVE_GOAL_LIMIT);
+    const goalLimitReached = useMemo(() =>
+        hasReachedActiveGoalLimit(goals?.goals ?? [], today, profile?.timeZone),
+    [goals?.goals, today, profile?.timeZone]);
 
     // Переводим весь массив целей один раз
     const translatedGoals = useMemo(() => {
@@ -85,6 +92,9 @@ const GoalsConteiner = ({ changeGoalLifecycle, changeGoalCompletion, checkTimeGo
         const createdGoal = await changeGoalLifecycle(userId, {
             action: 'create', title, category: selectedCategory,
             selectedOption: options.selectedOption, durationMinutes: options.durationMinutes,
+        }).catch(error => {
+            if (error.response?.data?.code === ACTIVE_GOAL_LIMIT_REACHED) void addStatus(userId).catch(() => {});
+            throw error;
         });
 
         resetForm?.();
@@ -95,7 +105,7 @@ const GoalsConteiner = ({ changeGoalLifecycle, changeGoalCompletion, checkTimeGo
         }
         onTutorialActionDone('create_goal');
         return createdGoal;
-    }, [changeGoalLifecycle, onTutorialActionDone, isTutorialOpen, currentStep?.id, setLastCreatedGoalCategory, t]);
+    }, [changeGoalLifecycle, addStatus, onTutorialActionDone, isTutorialOpen, currentStep?.id, setLastCreatedGoalCategory, setLastCreatedGoalId]);
 
     const addNewStatus = async (selectedOption, options = {}) => {
         const notice = notifications.begin(t('takingGoal'));
@@ -114,9 +124,13 @@ const GoalsConteiner = ({ changeGoalLifecycle, changeGoalCompletion, checkTimeGo
             if (!fromTutorial) onTutorialActionDone('take_goal');
 
         } catch (error) {
-
-            console.error(t('goalTakeError'), error);
-            notice.error(t('goalTakeErrorRetry'));
+            if (error.response?.data?.code === ACTIVE_GOAL_LIMIT_REACHED) {
+                notice.error(goalLimitMessage);
+                void addStatus(userId).catch(() => {});
+            } else {
+                console.error(t('goalTakeError'), error);
+                notice.error(t('goalTakeErrorRetry'));
+            }
             throw error;
         }
     };
@@ -198,11 +212,13 @@ const GoalsConteiner = ({ changeGoalLifecycle, changeGoalCompletion, checkTimeGo
                 myCount={matchingGoals.filter(goal => goal.status === 'in_progress' || goal.status === 'completed').length}
                 userId={userId}
                 NewGoals={handleNewGoals}
+                goalLimit={goalLimitReached ? goalLimitMessage : null}
             />
             <ModalWindow
                 isModalOpen={isModalOpen}
                 addNewStatus={addNewStatus}
                 closeModal={closeModal}
+                goalLimit={goalLimitReached ? goalLimitMessage : null}
                 isTutorialGoalModal={isTutorialOpen && (currentStep?.id === 'goals-take-one' || currentStep?.id === 'goals-take-added') && !!isModalOpen}
                 tutorialPhase={goalModalTutorialPhase}
                 onTutorialDurationSelect={handleTutorialDurationSelect}

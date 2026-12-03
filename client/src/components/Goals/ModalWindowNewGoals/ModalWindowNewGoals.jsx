@@ -9,9 +9,10 @@ import { Formik, Form, Field } from 'formik';
 import { formatGoalDurationChoice } from '@/lib/goalTimeOptions';
 import { notifications } from '@/lib/notifications';
 import { CUSTOM_GOAL_TITLE_MAX_LENGTH, normalizeCustomGoalTitle } from '@/lib/customGoalTitle.mjs';
+import { ACTIVE_GOAL_LIMIT, ACTIVE_GOAL_LIMIT_REACHED } from '@/lib/goalActivity.mjs';
 
 
-const ModalWindowNewGoals = ({ NewGoals, isModalOpen, closeModal, userId }) => {
+const ModalWindowNewGoals = ({ NewGoals, isModalOpen, closeModal, userId, goalLimit }) => {
     const { t, language } = useLanguage();
     const { createGoalModalTutorialPhase, setCreateGoalModalTutorialPhase } = useTutorial();
     const [categoryOpen, setCategoryOpen] = useState(false);
@@ -33,7 +34,7 @@ const ModalWindowNewGoals = ({ NewGoals, isModalOpen, closeModal, userId }) => {
 
     const handleSubmit = async (values, { setSubmitting, resetForm }) => {
         const title = normalizeCustomGoalTitle(values.title);
-        if (!title) {
+        if (goalLimit || !title) {
             setSubmitting(false);
             return;
         }
@@ -53,8 +54,12 @@ const ModalWindowNewGoals = ({ NewGoals, isModalOpen, closeModal, userId }) => {
             setCreateGoalModalTutorialPhase?.(null);
             notice.success(t('goalCreatedAndTaken'));
         } catch (error) {
-            console.error(t('addGoalError'), error);
-            notice.error(t('addGoalErrorRetry'));
+            if (error.response?.data?.code === ACTIVE_GOAL_LIMIT_REACHED) {
+                notice.error(t('activeGoalLimit').replace('{limit}', ACTIVE_GOAL_LIMIT));
+            } else {
+                console.error(t('addGoalError'), error);
+                notice.error(t('addGoalErrorRetry'));
+            }
         } finally {
             setSubmitting(false);
         }
@@ -73,6 +78,7 @@ const ModalWindowNewGoals = ({ NewGoals, isModalOpen, closeModal, userId }) => {
                 >
                     <motion.div
                         className={styles.modalContent}
+                        data-goal-limit={goalLimit ? '' : undefined}
                         initial={{ scale: 0.8, opacity: 0 }}
                         animate={{ scale: 1, opacity: 1 }}
                         exit={{ scale: 0.8, opacity: 0 }}
@@ -110,124 +116,127 @@ const ModalWindowNewGoals = ({ NewGoals, isModalOpen, closeModal, userId }) => {
                             onSubmit={handleSubmit}
                         >
                             {({ isSubmitting, values, setFieldValue }) => (
-                                <Form className={styles.goalForm}>
-                                    <div className={styles.formGroup} data-tutorial-id="goals-create-input">
-                                        <div className={styles.formLabel}>
-                                            <label htmlFor="title">{t('goalTitle')}</label>
-                                            <span id="custom-goal-title-length" className={styles.labelHint}>
-                                                {values.title.length} / {CUSTOM_GOAL_TITLE_MAX_LENGTH}
-                                            </span>
-                                        </div>
-                                        <Field
-                                            type="text"
-                                            id="title"
-                                            name="title"
-                                            placeholder={t('goalTitlePlaceholder')}
-                                            className={styles.formInput}
-                                            aria-describedby="custom-goal-title-length"
-                                            maxLength={CUSTOM_GOAL_TITLE_MAX_LENGTH}
-                                            required
-                                            onBlur={() => { if (createGoalModalTutorialPhase === 'name' && values.title.trim()) setCreateGoalModalTutorialPhase?.('category'); }}
-                                        />
-                                    </div>
-
-                                    {createGoalModalTutorialPhase === 'category' && (
-                                        <p className={styles.tutorialHint} role="status">{t('tutorialCreateGoalPhaseCategory')}</p>
-                                    )}
-                                    <div className={styles.categoryPicker} data-tutorial-id="goals-create-category">
-                                        <button
-                                            type="button"
-                                            className={styles.fixedCategory}
-                                            aria-expanded={categoryOpen}
-                                            aria-controls="custom-goal-category-options"
-                                            onClick={() => setCategoryOpen((open) => !open)}
-                                        >
-                                            <span>{t('goalCategory')}</span>
-                                            <strong>{t(categoryOptions.find(([value]) => value === values.category)?.[1] || 'discipline')}</strong>
-                                            <ChevronDown className={categoryOpen ? styles.categoryChevronOpen : ''} size={18} aria-hidden="true" />
-                                        </button>
-                                        {categoryOpen && (
-                                            <div className={styles.categoryOptions} id="custom-goal-category-options" role="group" aria-label={t('goalCategory')}>
-                                                {categoryOptions.map(([value, label]) => (
-                                                    <button
-                                                        key={value}
-                                                        type="button"
-                                                        className={`${styles.categoryOption} ${values.category === value ? styles.categoryOptionSelected : ''}`}
-                                                        aria-pressed={values.category === value}
-                                                        onClick={() => {
-                                                            setFieldValue('category', value);
-                                                            setCategoryOpen(false);
-                                                            if (createGoalModalTutorialPhase === 'category') setCreateGoalModalTutorialPhase?.('options');
-                                                        }}
-                                                    >
-                                                        {t(label)}
-                                                    </button>
-                                                ))}
+                                <Form>
+                                    <fieldset className={styles.goalForm} disabled={Boolean(goalLimit)}>
+                                        <div className={styles.formGroup} data-tutorial-id="goals-create-input">
+                                            <div className={styles.formLabel}>
+                                                <label htmlFor="title">{t('goalTitle')}</label>
+                                                <span id="custom-goal-title-length" className={styles.labelHint}>
+                                                    {values.title.length} / {CUSTOM_GOAL_TITLE_MAX_LENGTH}
+                                                </span>
                                             </div>
-                                        )}
-                                    </div>
+                                            <Field
+                                                type="text"
+                                                id="title"
+                                                name="title"
+                                                placeholder={t('goalTitlePlaceholder')}
+                                                className={styles.formInput}
+                                                aria-describedby="custom-goal-title-length"
+                                                maxLength={CUSTOM_GOAL_TITLE_MAX_LENGTH}
+                                                required
+                                                onBlur={() => { if (createGoalModalTutorialPhase === 'name' && values.title.trim()) setCreateGoalModalTutorialPhase?.('category'); }}
+                                            />
+                                        </div>
 
-                                    <div className={styles.formGroup} data-tutorial-id="goals-create-options">
-                                        <div className={styles.formLabel}><span className={styles.labelMain}><Clock3 size={16} />{t('goalTimePerDay')}</span><span className={styles.labelHint}>{t('everyDay')}</span></div>
-                                        <div className={styles.choiceGroup} role="group" aria-label={t('goalTimePerDay')}>
+                                        {createGoalModalTutorialPhase === 'category' && (
+                                            <p className={styles.tutorialHint} role="status">{t('tutorialCreateGoalPhaseCategory')}</p>
+                                        )}
+                                        <div className={styles.categoryPicker} data-tutorial-id="goals-create-category">
                                             <button
                                                 type="button"
-                                                className={`${styles.choiceButton} ${values.durationMinutes === null ? styles.choiceButtonSelected : ''}`}
-                                                aria-pressed={values.durationMinutes === null}
-                                                onClick={() => {
-                                                    setFieldValue('durationMinutes', null);
-                                                    if (createGoalModalTutorialPhase === 'options') setCreateGoalModalTutorialPhase('period');
-                                                }}
+                                                className={styles.fixedCategory}
+                                                aria-expanded={categoryOpen}
+                                                aria-controls="custom-goal-category-options"
+                                                onClick={() => setCategoryOpen((open) => !open)}
                                             >
-                                                {t('noGoalTime')}
+                                                <span>{t('goalCategory')}</span>
+                                                <strong>{t(categoryOptions.find(([value]) => value === values.category)?.[1] || 'discipline')}</strong>
+                                                <ChevronDown className={categoryOpen ? styles.categoryChevronOpen : ''} size={18} aria-hidden="true" />
                                             </button>
-                                            {durationOptions.map((minutes) => (
+                                            {categoryOpen && (
+                                                <div className={styles.categoryOptions} id="custom-goal-category-options" role="group" aria-label={t('goalCategory')}>
+                                                    {categoryOptions.map(([value, label]) => (
+                                                        <button
+                                                            key={value}
+                                                            type="button"
+                                                            className={`${styles.categoryOption} ${values.category === value ? styles.categoryOptionSelected : ''}`}
+                                                            aria-pressed={values.category === value}
+                                                            onClick={() => {
+                                                                setFieldValue('category', value);
+                                                                setCategoryOpen(false);
+                                                                if (createGoalModalTutorialPhase === 'category') setCreateGoalModalTutorialPhase?.('options');
+                                                            }}
+                                                        >
+                                                            {t(label)}
+                                                        </button>
+                                                    ))}
+                                                </div>
+                                            )}
+                                        </div>
+
+                                        <div className={styles.formGroup} data-tutorial-id="goals-create-options">
+                                            <div className={styles.formLabel}><span className={styles.labelMain}><Clock3 size={16} />{t('goalTimePerDay')}</span><span className={styles.labelHint}>{t('everyDay')}</span></div>
+                                            <div className={styles.choiceGroup} role="group" aria-label={t('goalTimePerDay')}>
                                                 <button
-                                                    key={minutes}
                                                     type="button"
-                                                    className={`${styles.choiceButton} ${values.durationMinutes === minutes ? styles.choiceButtonSelected : ''}`}
-                                                    aria-pressed={values.durationMinutes === minutes}
+                                                    className={`${styles.choiceButton} ${values.durationMinutes === null ? styles.choiceButtonSelected : ''}`}
+                                                    aria-pressed={values.durationMinutes === null}
                                                     onClick={() => {
-                                                        setFieldValue('durationMinutes', minutes);
+                                                        setFieldValue('durationMinutes', null);
                                                         if (createGoalModalTutorialPhase === 'options') setCreateGoalModalTutorialPhase('period');
                                                     }}
                                                 >
-                                                    {formatGoalDurationChoice(minutes, language)}
+                                                    {t('noGoalTime')}
                                                 </button>
-                                            ))}
+                                                {durationOptions.map((minutes) => (
+                                                    <button
+                                                        key={minutes}
+                                                        type="button"
+                                                        className={`${styles.choiceButton} ${values.durationMinutes === minutes ? styles.choiceButtonSelected : ''}`}
+                                                        aria-pressed={values.durationMinutes === minutes}
+                                                        onClick={() => {
+                                                            setFieldValue('durationMinutes', minutes);
+                                                            if (createGoalModalTutorialPhase === 'options') setCreateGoalModalTutorialPhase('period');
+                                                        }}
+                                                    >
+                                                        {formatGoalDurationChoice(minutes, language)}
+                                                    </button>
+                                                ))}
+                                            </div>
                                         </div>
-                                    </div>
 
-                                    <div className={styles.formGroup} data-tutorial-id="goals-create-period">
-                                        <div className={styles.formLabel}>{t('goalCommitment')}</div>
-                                        <div className={styles.choiceGroup} role="group" aria-label={t('goalCommitment')}>
-                                            {periodOptions.map((days) => (
-                                                <button
-                                                    key={days}
-                                                    type="button"
-                                                    className={`${styles.choiceButton} ${styles.periodChoiceButton} ${values.selectedOption === days ? styles.choiceButtonSelected : ''}`}
-                                                    aria-pressed={values.selectedOption === days}
-                                                    onClick={() => {
-                                                        setFieldValue('selectedOption', days);
-                                                        if (['period', 'category', 'options'].includes(createGoalModalTutorialPhase)) setCreateGoalModalTutorialPhase?.('button');
-                                                    }}
-                                                >
-                                                    {t(`days${days}`)}
-                                                </button>
-                                            ))}
+                                        <div className={styles.formGroup} data-tutorial-id="goals-create-period">
+                                            <div className={styles.formLabel}>{t('goalCommitment')}</div>
+                                            <div className={styles.choiceGroup} role="group" aria-label={t('goalCommitment')}>
+                                                {periodOptions.map((days) => (
+                                                    <button
+                                                        key={days}
+                                                        type="button"
+                                                        className={`${styles.choiceButton} ${styles.periodChoiceButton} ${values.selectedOption === days ? styles.choiceButtonSelected : ''}`}
+                                                        aria-pressed={values.selectedOption === days}
+                                                        onClick={() => {
+                                                            setFieldValue('selectedOption', days);
+                                                            if (['period', 'category', 'options'].includes(createGoalModalTutorialPhase)) setCreateGoalModalTutorialPhase?.('button');
+                                                        }}
+                                                    >
+                                                        {t(`days${days}`)}
+                                                    </button>
+                                                ))}
+                                            </div>
                                         </div>
-                                    </div>
 
-                                    <button
-                                        type="submit"
-                                        disabled={isSubmitting || !normalizeCustomGoalTitle(values.title) || !values.selectedOption}
-                                        className={styles.submitButton}
-                                        data-tutorial-id="goals-create-submit"
-                                    >
-                                        {isSubmitting
-                                            ? t('adding')
-                                            : `${t('createAndTakeGoal')} ${values.selectedOption ? `${values.selectedOption} ${t('goalTakenDays')}` : ''}`.trim()}
-                                    </button>
+                                        <button
+                                            type="submit"
+                                            disabled={Boolean(goalLimit) || isSubmitting || !normalizeCustomGoalTitle(values.title) || !values.selectedOption}
+                                            className={styles.submitButton}
+                                            data-tutorial-id="goals-create-submit"
+                                        >
+                                            {isSubmitting
+                                                ? t('adding')
+                                                : `${t('createAndTakeGoal')} ${values.selectedOption ? `${values.selectedOption} ${t('goalTakenDays')}` : ''}`.trim()}
+                                        </button>
+                                    </fieldset>
+                                    {goalLimit && <p className={styles.goalLimitNotice} role="status">{goalLimit}</p>}
                                 </Form>
                             )}
                         </Formik>

@@ -1,12 +1,11 @@
 import { userTimeZone, userDay } from './userDay.mjs';
 import { readUser, readGoals, compact } from './progress/store.mjs';
-// All existing calendar keys are UTC dates. Keep that convention across clients and servers.
+import { ACTIVE_GOAL_STATUSES, goalPeriodEnded } from './goalActivity.mjs';
+
 export function dailyGoalUpdate(goal, now = new Date(), timeZone = 'UTC') {
-  if (!['in_progress', 'completed'].includes(goal.status)) return null;
+  if (!ACTIVE_GOAL_STATUSES.includes(goal.status)) return null;
   const today = userDay(now, timeZone);
-  const start = goal.startDate && userDay(goal.startDate, timeZone);
-  const days = start ? Math.round((Date.parse(today) - Date.parse(start)) / 86400000) : 0;
-  if (start && days >= (goal.selectedOption || 30)) return { status: 'not_started', startDate: null, completionDate: null, selectedOption: 0 };
+  if (goalPeriodEnded(goal, today, timeZone)) return { status: 'not_started', startDate: null, completionDate: null, selectedOption: 0 };
   if (goal.status === 'completed' && goal.completionDate && userDay(goal.completionDate, timeZone) < today) return { status: 'in_progress', completionDate: null };
   return null;
 }

@@ -137,6 +137,14 @@
     overflow-y: auto;
 }
 
+.appVersion {
+    margin: 4px 0 8px;
+    color: var(--muted-foreground);
+    font-size: 0.8125rem;
+    line-height: 1.4;
+    text-align: center;
+}
+
 .settingsOption {
     display: flex;
     align-items: center;
